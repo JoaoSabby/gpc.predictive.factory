@@ -12,8 +12,8 @@ deserção de clientes (`DESERCAO`) e entrada e saída de consentimentos de Open
 (`OF_INFLOW_AUTHORISED` e `OF_OUTFLOW`).
 
 A @fig-ufrgs mostra a organização do código. As pastas são irmãs no servidor
-(`/soft/bdq/link/ufrgs/`) e estão reproduzidas na pasta `ufrgs/` do repositório deste
-guia, que é a especificação da implementação.
+(`/soft/bdq/link/ufrgs/`) e estão reproduzidas na raiz do repositório deste guia, que é
+a especificação da implementação. O próprio guia fica em `gpc.predictive.factory/docs/`.
 
 ![Organização do código em pastas irmãs: funções corporativas, templates SQL, Predictive Factory e learning tasks](/images/diagramas/ufrgs-tree.svg){#fig-ufrgs fig-alt="Árvore de pastas de ufrgs: gpc.gerais, gpc.templates, gpc.predictive.factory e as três learning tasks, com os arquivos principais de cada uma." width="100%"}
 

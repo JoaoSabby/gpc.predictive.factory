@@ -5,12 +5,12 @@
 #' atualiza os índices da Referência de funções (parte Implementação do livro).
 #'
 #' @details
-#' Uso, a partir da raiz do projeto:
+#' Uso, a partir da pasta do livro (`gpc.predictive.factory/docs`):
 #'
-#' - `Rscript scripts/funcoes.R ufrgs/gpc.predictive.factory`: gera as páginas e
+#' - `Rscript scripts/funcoes.R ..`: gera as páginas e
 #'     atualiza os índices;
 #' - `Rscript scripts/funcoes.R`: apenas atualiza os índices;
-#' - no console R: `Sys.setenv(PF_PROJETO = "ufrgs/gpc.predictive.factory")` e
+#' - no console R: `Sys.setenv(PF_PROJETO = "..")` e
 #'     `source("scripts/funcoes.R", encoding = "UTF-8")`.
 #'
 #' Entradas:
@@ -52,6 +52,8 @@ if(!isTRUE(l10n_info()[["UTF-8"]])){
 # Parametros de entrada e caminhos fixos do livro
 argumentos <- commandArgs(trailingOnly = TRUE)
 projetoPath <- if(length(argumentos) > 0L) argumentos[1L] else Sys.getenv("PF_PROJETO", "")
+# Caminho absoluto: dirname() e basename() de ".." nao indicam as pastas irmas
+if(nzchar(projetoPath)) projetoPath <- normalizePath(projetoPath, mustWork = TRUE)
 funcoesDir <- file.path("referencia", "funcoes")
 ordemPath <- file.path("referencia", "ordem-pipeline.csv")
 marcadorInicio <- "# >>> funcoes: lista gerada por scripts/funcoes.R"

@@ -1,4 +1,4 @@
-# Construcao do site a partir da raiz do projeto (RStudio Server ou terminal)
+# Construcao do site a partir da pasta do livro, gpc.predictive.factory/docs (RStudio Server ou terminal)
 #
 #   source("build.R", encoding = "UTF-8")
 #
@@ -19,7 +19,7 @@ if(!nzchar(quartoPath)){
 }
 
 source("scripts/funcoes.R", encoding = "UTF-8")
-system2("Rscript", c("scripts/opcoes.R", Sys.getenv("PF_PROJETO", "ufrgs/gpc.predictive.factory")))
+system2("Rscript", c("scripts/opcoes.R", Sys.getenv("PF_PROJETO", "..")))
 
 renderStatus <- system2(quartoPath, "render")
 if(renderStatus != 0L){

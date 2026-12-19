@@ -5,8 +5,8 @@
 #' seção por opção do arquivo `Sources/options.yaml` do projeto.
 #'
 #' @details
-#' Uso, a partir da raiz do projeto:
-#' `Rscript scripts/opcoes.R ufrgs/gpc.predictive.factory`
+#' Uso, a partir da pasta do livro (`gpc.predictive.factory/docs`):
+#' `Rscript scripts/opcoes.R ..`
 #' (ou com a variável `PF_PROJETO`).
 #'
 #' Entrada: `<projeto>/Sources/options.yaml`, com a chave, o valor padrão (`value`, em
@@ -29,7 +29,7 @@ if(!isTRUE(l10n_info()[["UTF-8"]])){
 
 # Pasta do projeto (argumento ou variavel PF_PROJETO)
 argumentos <- commandArgs(trailingOnly = TRUE)
-projetoPath <- if(length(argumentos) > 0L) argumentos[1L] else Sys.getenv("PF_PROJETO", "ufrgs/gpc.predictive.factory")
+projetoPath <- if(length(argumentos) > 0L) argumentos[1L] else Sys.getenv("PF_PROJETO", "..")
 arquivoOpcoes <- file.path(projetoPath, "Sources", "options.yaml")
 opcoes <- yaml::read_yaml(arquivoOpcoes)
 

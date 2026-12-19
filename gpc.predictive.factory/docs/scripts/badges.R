@@ -5,7 +5,7 @@
 #' `flat` do shields.io, com ícone embutido, e as páginas que os exibem no livro.
 #'
 #' @details
-#' Execução, a partir da raiz do projeto: `Rscript scripts/badges.R`. O script não acessa
+#' Execução, a partir da pasta do livro (`gpc.predictive.factory/docs`): `Rscript scripts/badges.R`. O script não acessa
 #' a internet: para incluir ou alterar um shield, atualiza-se a tabela do script e
 #' executa-se novamente.
 #'

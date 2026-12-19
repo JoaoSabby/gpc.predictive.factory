@@ -11,7 +11,7 @@ de cada learning task estão na última seção.
 ## Atualização
 
 As páginas e este índice não devem ser editados à mão. Para alterar uma função, edite o
-cabeçalho roxygen2 no `ufrgs/` e execute `Rscript scripts/funcoes.R ufrgs/gpc.predictive.factory`. A
+cabeçalho roxygen2 no código (pastas `gpc.*`) e execute, em `gpc.predictive.factory/docs`, `Rscript scripts/funcoes.R ..`. A
 etapa de cada função é definida em `referencia/ordem-pipeline.csv`.
 :::
 

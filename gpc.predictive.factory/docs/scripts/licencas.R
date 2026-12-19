@@ -12,7 +12,7 @@
 #' a licença própria do pacote (`file LICENSE`) fica sem link. O caractere `|`, que separa
 #' licenças alternativas, é escapado para não quebrar a tabela Markdown.
 #'
-#' Execução manual, a partir da raiz do projeto: `Rscript scripts/licencas.R`. Sem o CSV,
+#' Execução manual, a partir da pasta do livro (`gpc.predictive.factory/docs`): `Rscript scripts/licencas.R`. Sem o CSV,
 #' o script encerra sem alterações.
 #'
 #' @references

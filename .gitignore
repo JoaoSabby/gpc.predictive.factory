@@ -2,8 +2,8 @@
 .Rhistory
 .RData
 .Ruserdata
-/.quarto/
-/_site/
+/gpc.predictive.factory/docs/.quarto/
+/gpc.predictive.factory/docs/_site/
 /public/
 *_files/
 ebook_pdf.tex

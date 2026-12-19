@@ -1,7 +1,7 @@
 #' @title Publicação do guia técnico no GitLab Pages
 #'
 #' @description
-#' Publica no GitLab Pages o site já gerado na pasta `_technical_guide`, sem renderizar o
+#' Publica no GitLab Pages o site já gerado na pasta `gpc.predictive.factory/docs/_technical_guide`, sem renderizar o
 #' livro no runner.
 #'
 #' @details
@@ -11,7 +11,7 @@
 #' `_technical_guide` é versionada no repositório. O job `pages`:
 #'
 #' 1. usa a imagem `alpine`, que contém apenas o necessário para copiar arquivos;
-#' 1. copia `_technical_guide` para `public`, pasta exigida pelo GitLab Pages;
+#' 1. copia `gpc.predictive.factory/docs/_technical_guide` para `public`, pasta exigida pelo GitLab Pages;
 #' 1. publica `public` como artefato, somente nos commits dos branches `main` e `master`.
 #'
 #' @references
@@ -30,7 +30,7 @@ pages:
   image: alpine:latest
   script:
     # O GitLab Pages publica o conteudo da pasta public
-    - cp -r _technical_guide public
+    - cp -r gpc.predictive.factory/docs/_technical_guide public
   artifacts:
     paths:
       - public

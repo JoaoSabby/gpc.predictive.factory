@@ -17,7 +17,7 @@ geração das features, a modelagem, a predição e a publicação são comuns.
 Este Technical Guide documenta o método, a arquitetura e o código da Predictive Factory,
 para que as equipes de Data Science, de dados e de negócio possam entender, operar e
 evoluir o projeto. O guia é também a especificação da implementação: o código descrito
-está na pasta `ufrgs/` do repositório, e a referência das funções é gerada dos seus
+está nas pastas `gpc.*` da raiz do repositório, e a referência das funções é gerada dos seus
 cabeçalhos roxygen. Ele substitui os relatórios técnicos dos entregáveis anteriores no que se
 refere ao modelo e à sua implementação.
 

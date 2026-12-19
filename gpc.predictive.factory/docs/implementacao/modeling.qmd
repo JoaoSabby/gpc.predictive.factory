@@ -283,7 +283,7 @@ MLflow.
 
 **Model card.** O model card documenta o que o modelo é, para que serve, como foi
 avaliado e quais são os seus limites [@mitchell2019]. O texto de cada learning task fica
-no arquivo `model_card.yaml` da pasta do projeto e é escrito uma vez. As frases aceitam
+no arquivo `Sources/model_card.yaml` da pasta do projeto e é escrito uma vez. As frases aceitam
 marcadores, como `{pr_auc}` e `{prevalence_test}`, preenchidos com os valores de cada
 execução. Uma das frases compara a PR-AUC do modelo com a de um classificador aleatório,
 que é igual à proporção de eventos [@saito2015], e informa quantas vezes o modelo supera o
