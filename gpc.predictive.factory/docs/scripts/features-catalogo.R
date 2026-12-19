@@ -29,7 +29,7 @@
 #' recebe o mínimo zero (`gte`). Colunas desdobradas por grupo de produto herdam a
 #' lineage da feature de mesma raiz.
 #'
-#' Uso, na raiz do projeto:
+#' Uso, na pasta do livro (`gpc.predictive.factory/docs`):
 #'
 #' ```bash
 #' Rscript scripts/features-catalogo.R
@@ -51,12 +51,12 @@ if(!isTRUE(l10n_info()[["UTF-8"]])){
 }
 
 # Caminhos das fontes e dos resultados
-funcoesDir <- "ufrgs/gpc.predictive.factory/Funcoes"
-ddlOraclePath <- "ufrgs/gpc.predictive.factory/Sources/oracle_predictive_factory_create_tables_ML.sql"
-ddlDuckdbPath <- "ufrgs/gpc.predictive.factory/Sources/duckdb_predictive_factory_create_tables_ML.sql"
+funcoesDir <- "../Funcoes"
+ddlOraclePath <- "../Sources/oracle_predictive_factory_create_tables_ML.sql"
+ddlDuckdbPath <- "../Sources/duckdb_predictive_factory_create_tables_ML.sql"
 estudoPath <- "dados/features-estudo.csv"
 saidaPath <- "implementacao/_features-catalogo.qmd"
-regrasPath <- "ufrgs/gpc.predictive.factory/Sources/feature_store_rules.yaml"
+regrasPath <- "../Sources/feature_store_rules.yaml"
 
 # Rotulos das aggregation windows pelas datas usadas nas lineages
 janelasRotulo <- c(

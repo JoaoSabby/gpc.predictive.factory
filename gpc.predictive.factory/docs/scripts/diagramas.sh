@@ -9,7 +9,7 @@
 #' @details
 #' Dependências: Node.js, `@mermaid-js/mermaid-cli` (Mermaid 12) e um Chrome local,
 #' indicado em `diagramas/puppeteer.json`. O tema e as variáveis ficam em
-#' `diagramas/mermaid-config.json`. Uso, na raiz do projeto:
+#' `diagramas/mermaid-config.json`. Uso, na pasta do livro (`gpc.predictive.factory/docs`):
 #'
 #' ```bash
 #' bash scripts/diagramas.sh

@@ -1,31 +1,47 @@
 # Predictive Factory · Technical Guide
 
-![R](images/badges/lang-r.svg) ![C++](images/badges/lang-cpp.svg) ![Fortran](images/badges/lang-fortran.svg)
-![Quarto](images/badges/lang-quarto.svg) ![AVX-512](images/badges/tec-avx512.svg)
-![Intel oneAPI](images/badges/tec-oneapi.svg) ![oneMKL](images/badges/tec-mkl.svg)
-![DuckDB](images/badges/tec-duckdb.svg) ![Oracle Database](images/badges/tec-oracle.svg)
+![R](gpc.predictive.factory/docs/images/badges/lang-r.svg) ![C++](gpc.predictive.factory/docs/images/badges/lang-cpp.svg) ![Fortran](gpc.predictive.factory/docs/images/badges/lang-fortran.svg)
+![Quarto](gpc.predictive.factory/docs/images/badges/lang-quarto.svg) ![AVX-512](gpc.predictive.factory/docs/images/badges/tec-avx512.svg)
+![Intel oneAPI](gpc.predictive.factory/docs/images/badges/tec-oneapi.svg) ![oneMKL](gpc.predictive.factory/docs/images/badges/tec-mkl.svg)
+![DuckDB](gpc.predictive.factory/docs/images/badges/tec-duckdb.svg) ![Oracle Database](gpc.predictive.factory/docs/images/badges/tec-oracle.svg)
 
 Technical Guide da Predictive Factory, em Quarto, com tema claro e escuro, busca, componentes
-interativos e exportação PDF. O guia é a especificação da implementação: o código descrito está em
-`ufrgs/`, com as pastas irmãs do servidor (`gpc.gerais`, `gpc.templates`,
-`gpc.predictive.factory` e as learning tasks `gpc.predictive.*`). Funciona **100% offline**: depois de renderizar, basta abrir `_technical_guide/index.html`
+interativos e exportação PDF. O guia é a especificação da implementação: o código descrito está na raiz do repositório,
+nas pastas irmãs do servidor (`gpc.gerais`, `gpc.templates`, `gpc.predictive.factory` e as
+learning tasks `gpc.predictive.*`), e o livro fica em `gpc.predictive.factory/docs/`. Funciona **100% offline**: depois de renderizar, basta abrir `_technical_guide/index.html`
 com dois cliques, sem servidor local e sem internet. d3, Observable Plot e Font Awesome ficam em
 `recursos/`; as fórmulas usam MathML, nativo do navegador.
+
+## Organização do repositório
+
+```
+.
+├── gpc.gerais/                 funções corporativas comuns (Funcoes/)
+├── gpc.templates/              SQL parametrizado (*.sql.template)
+├── gpc.predictive.factory/     Predictive Factory (_Setup.R, _targets.R, Funcoes/, Sources/)
+│   └── docs/                   este Technical Guide (livro Quarto)
+├── gpc.predictive.desercao/    learning task (_Main.R, Funcoes/, Sources/model_card.yaml)
+├── gpc.predictive.of_inflow/   learning task
+└── gpc.predictive.of_outflow/  learning task
+```
+
+As alterações de cada versão estão em `NEWS.md`. Nas seções abaixo, os caminhos são
+relativos a `gpc.predictive.factory/docs/`, pasta a partir da qual os comandos são executados.
 
 ## Construir
 
 Requisitos: Quarto CLI 1.5 ou posterior no PATH e R. Para o PDF: XeLaTeX, `fvextra` e fontes DejaVu.
 
 ```r
-# RStudio Server, na raiz deste projeto
-Sys.setenv(PF_PROJETO = "ufrgs/gpc.predictive.factory")  # pasta com Funcoes/*.R
+# RStudio Server, na pasta gpc.predictive.factory/docs
+Sys.setenv(PF_PROJETO = "..")                      # pasta com Funcoes/*.R
 source("build.R", encoding = "UTF-8")              # funções + livro em _technical_guide/
 source("buildPdf.R", encoding = "UTF-8")           # PDF em ebook_pdf.pdf
 ```
 
 ```bash
-# Terminal
-Rscript scripts/funcoes.R ufrgs/gpc.predictive.factory
+# Terminal, na pasta gpc.predictive.factory/docs
+Rscript scripts/funcoes.R ..
 Rscript scripts/features-catalogo.R   # catálogo de features (implementacao/_features-catalogo.qmd)
 Rscript scripts/json-viewer.R          # visualizador de contratos (widgets/json_viewer.html)
 bash scripts/diagramas.sh              # diagramas Mermaid 12 em SVG (images/diagramas/)
@@ -50,7 +66,6 @@ JavaScript do livro, para que a busca funcione em `file://`.
 | `referencia/funcoes/` | Páginas `.qmd` geradas pela `RenderRoxygenToQuarto`, uma por função da Predictive Factory |
 | `referencia/learning-tasks/` | Páginas das funções de cada learning task |
 | `apendices/` | Apêndices: Bibliografia, Glossário e TODO (pendências) |
-| `ufrgs/` | Código especificado pelo guia, nas pastas irmãs do servidor |
 | `diagramas/` | Fontes Mermaid 12 (ishikawa e treeView) e configuração do Mermaid CLI |
 | `dados/features-estudo.csv` | Nomes das features no estudo de referência, extraídos da análise descritiva |
 | `glossario.yaml` | Cadastro único dos termos do glossário |
@@ -62,7 +77,7 @@ JavaScript do livro, para que a busca funcione em `file://`.
 | `estilo/` | Temas claro e escuro (SCSS) e estilos comuns (`pf.css`) |
 | `scripts/funcoes.R` | Gera as páginas de funções e os índices na ordem do pipeline |
 | `scripts/features-catalogo.R` | Gera o catálogo de features por lineage |
-| `scripts/json-viewer.R` | Gera o visualizador de contratos a partir de `ufrgs/.../sources` |
+| `scripts/json-viewer.R` | Gera o visualizador de contratos a partir de `../Sources` |
 | `scripts/diagramas.sh` | Renderiza `diagramas/*.mmd` em SVG com o Mermaid CLI |
 | `scripts/busca-offline.R` | Habilita a busca em `file://` após a renderização |
 | `referencias.bib`, `abnt.csl` | Bibliografia única do livro e estilo ABNT |
@@ -73,7 +88,7 @@ As páginas ficam em `referencia/funcoes/` e são geradas pela função `RenderR
 projeto predictive.factory. O caminho mais simples é:
 
 ```bash
-Rscript scripts/funcoes.R ufrgs/gpc.predictive.factory
+Rscript scripts/funcoes.R ..
 ```
 
 O script carrega `Sources/RenderRoxygenToQuarto.R` do projeto, gera um `.qmd` por função em
@@ -179,5 +194,6 @@ na página inicial, link para o site ou repositório oficial. Para editar, alter
 
 ## Publicação no GitLab Pages
 
-`.gitlab-ci.yml` publica a pasta `_technical_guide/`, já gerada no servidor, como `public/`, sem
+`.gitlab-ci.yml`, na raiz do repositório, publica a pasta
+`gpc.predictive.factory/docs/_technical_guide/`, já gerada no servidor, como `public/`, sem
 renderizar no runner. Antes do push, gere o site e o PDF (`build.R` e `buildPdf.R`) e faça commit da pasta.

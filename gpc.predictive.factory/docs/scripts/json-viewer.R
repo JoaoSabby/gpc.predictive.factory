@@ -7,9 +7,9 @@
 #'
 #' @details
 #' Entradas: `widgets/src/json_viewer_template.html`, os contratos em
-#' `ufrgs/gpc.predictive.factory/Sources` e o exemplo em
+#' `../Sources` (pasta `gpc.predictive.factory`) e o exemplo em
 #' `widgets/src/exemplo_select_features_filter.json`. O marcador `__DADOS__` do modelo é
-#' substituído por um objeto JSON com os três documentos. Uso, na raiz do projeto:
+#' substituído por um objeto JSON com os três documentos. Uso, na pasta do livro (`gpc.predictive.factory/docs`):
 #'
 #' ```bash
 #' Rscript scripts/json-viewer.R
@@ -25,7 +25,7 @@
 #' {{< include /docs/authors.qmd >}}
 
 # Leitura dos documentos
-fontes <- "ufrgs/gpc.predictive.factory/Sources"
+fontes <- "../Sources"
 documentos <- list(
   "Meta-contrato v2" = jsonlite::read_json(file.path(fontes, "predictive_factory_artifact_contract_compound_schema_v2.json")),
   "Contrato SELECT_FEATURES_FILTER" = jsonlite::read_json(file.path(fontes, "SELECT_FEATURES_FILTER.json")),

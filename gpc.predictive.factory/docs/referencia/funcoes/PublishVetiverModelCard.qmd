@@ -52,7 +52,7 @@ model card do vetiver:
 | Considerações éticas | `model_card.yaml` da learning task |
 | Ressalvas e recomendações | `model_card.yaml` da learning task |
 
-O texto de cada learning task fica em `model_card.yaml`, na pasta do projeto da
+O texto de cada learning task fica em `model_card.yaml`, na subpasta `Sources/` do projeto da
 learning task, e é escrito uma única vez. Os textos aceitam marcadores entre chaves,
 preenchidos com os valores da execução por `glue::glue_data()`:
 

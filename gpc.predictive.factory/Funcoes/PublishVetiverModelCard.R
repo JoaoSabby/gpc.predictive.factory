@@ -33,7 +33,7 @@
 #' | Considerações éticas | `model_card.yaml` da learning task |
 #' | Ressalvas e recomendações | `model_card.yaml` da learning task |
 #'
-#' O texto de cada learning task fica em `model_card.yaml`, na pasta do projeto da
+#' O texto de cada learning task fica em `model_card.yaml`, na subpasta `Sources/` do projeto da
 #' learning task, e é escrito uma única vez. Os textos aceitam marcadores entre chaves,
 #' preenchidos com os valores da execução por `glue::glue_data()`:
 #'
@@ -129,9 +129,9 @@ PublishVetiverModelCard <- function(
   )
 
   ## Texto da learning task
-  # Arquivo model_card.yaml na pasta do projeto da learning task
+  # Arquivo Sources/model_card.yaml no projeto da learning task
   textoCard <- yaml::read_yaml(
-    file.path(Sys.getenv("DirProjetos"), modelRunConfig$projeto_preditivo, "model_card.yaml")
+    file.path(Sys.getenv("DirProjetos"), modelRunConfig$projeto_preditivo, "Sources", "model_card.yaml")
   )
 
   ## Valores da execucao
