@@ -385,6 +385,11 @@ clientes ou de gerações diferentes reusam o mesmo cursor; a data vai como text
   `PREDICTION_DETAILS` aberto em colunas: `TARGET_LEVEL`, a faixa de risco
   `TARGET_INDICATOR_RYG` (`Verde`, `Amarelo` ou `Vermelho`) e `TARGET_MEDIAN_SIM`
   (@sec-avaliacao-predicao). O cliente é opcional.
+- **Uma macro por artefato JSON:** `VW_ML_MODEL_ARTIFACT_<ARTIFACT_OBJECT>`, também
+  criadas por `DeployOracle()`, abrem em colunas o `CONTENT_JSON` de cada um dos nove
+  artefatos gravados em JSON (logs do pipeline, tuning, desempenho, importância e
+  feature selection), filtradas pela chave natural do modelo. As junções entre as
+  tabelas ficam nas funções R, e não nas macros.
 - **Funções R em `gpc.gerais`:** fazem as junções por template, com os filtros como
   argumentos e blocos de informação lógicos, todos `FALSE` por padrão (@tbl-consultas).
 - **Extração de artefatos:** `DbExtract_ML_MODEL_ARTIFACT()` devolve o conteúdo de um
@@ -400,6 +405,7 @@ clientes ou de gerações diferentes reusam o mesmo cursor; a data vai como text
 |:---|:---|:---|
 | `DbQuery_VW_ML_FEATURE_LINEAGE()` | geração e, opcional, `lineageName` | lê a macro `VW_ML_FEATURE_LINEAGE` |
 | `DbQuery_ML_FEATURE()` | geração e `sequenciaCliente` | `featureStore` (valor da feature) e `featureLineage` (etapa e SQL que geraram a feature); uma linha por feature |
+| `DbQuery_VW_ML_MODEL_ARTIFACT()` | `artifactObject`, `targetModel`, `predictionHorizon` e geração | lê a macro do artefato JSON, uma linha por item do artefato |
 | `DbQuery_ML_MODEL_PREDICTION()` | `targetModel`, `predictionHorizon`, mês da predição e, opcional, `sequenciaCliente` | lê a macro `VW_ML_MODEL_PREDICTION`; `featureStore` junta as features da store que o modelo usa (artefato `SELECT_FEATURES_FILTER`), uma linha por cliente |
 | `DbQuery_ML_MODEL()` | `targetModel`, `predictionHorizon`, geração e `sequenciaCliente` | `modelTarget`, `modelPrediction` e `modelArtifact` (`TRUE` ou nomes de `ARTIFACT_OBJECT`); só artefatos JSON, uma linha por objeto |
 | `DbExtract_ML_MODEL_ARTIFACT()` | `artifactObject`, `targetModel`, `predictionHorizon` e geração | conteúdo do artefato, em `character` ou `raw` |

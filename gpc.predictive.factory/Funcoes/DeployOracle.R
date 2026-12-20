@@ -71,7 +71,11 @@
 #'   JSON de `ML_FEATURE_LINEAGE` de uma geração, com os filtros como bind variables;
 #' - recria a macro de tabela `VW_ML_MODEL_PREDICTION`
 #'   (`oracle_create_function_VW_ML_MODEL_PREDICTION.sql.template`), que devolve as
-#'   predições de um modelo e de um mês com a faixa de risco (RYG) em colunas.
+#'   predições de um modelo e de um mês com a faixa de risco (RYG) em colunas;
+#' - recria uma macro de tabela por artefato JSON do modelo,
+#'   `VW_ML_MODEL_ARTIFACT_<ARTIFACT_OBJECT>`
+#'   (`oracle_create_function_VW_ML_MODEL_ARTIFACT_<ARTIFACT_OBJECT>.sql.template`), que
+#'   abre em colunas o `CONTENT_JSON` do artefato.
 #'
 #' @param origem Catálogo de origem das linhas: `"im"` (padrão) ou `"dk"`.
 #' @param modelRegistry Inteiro com o identificador definitivo do modelo, que restringe
@@ -257,6 +261,30 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
   DbExecuteTemplate(
     fileTemplate = "oracle_create_function_VW_ML_MODEL_PREDICTION.sql",
     tagsTemplate = list(tag_function_name = "VW_ML_MODEL_PREDICTION")
+  )
+
+  ## Macros dos artefatos
+  # Artefatos do modelo gravados em CONTENT_JSON, cada um com a sua macro de tabela
+  artefatosJson <- c(
+    "LOG_PIPELINE_ENVIRONMENT", "LOG_PIPELINE_MANIFEST", "LOG_PIPELINE_METADATA",
+    "LOG_PIPELINE_PROGRESS", "LOG_NODE_RUN_TELEMETRY", "TUNE_MODEL_XGBOOST_BINARY_LOGISTIC",
+    "EVALUATE_MODEL_PERFORMANCE_BINARY", "EVALUATE_MODEL_FEATURE_IMPORTANCE_XGBOOST",
+    "SELECT_FEATURES_FILTER"
+  )
+
+  # Recria a macro VW_ML_MODEL_ARTIFACT_<objeto> de cada artefato
+  purrr::walk(
+    .x = artefatosJson,
+    .f = \(artifactObject){
+      DbExecuteTemplate(
+        fileTemplate = glue::glue(
+          "oracle_create_function_VW_ML_MODEL_ARTIFACT_{artifactObject}.sql"
+        ),
+        tagsTemplate = list(
+          tag_function_name = glue::glue("VW_ML_MODEL_ARTIFACT_{artifactObject}")
+        )
+      )
+    }
   )
 
   ## Retorno

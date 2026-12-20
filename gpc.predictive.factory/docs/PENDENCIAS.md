@@ -67,7 +67,7 @@ Atualizado em 03/12/2026.
   `TRUNCATE` quando a estrutura da tabela é igual e `bindVariablesLiteral`; feature store
   interrompida com lineage vazia; nós de cursor da auditoria guardados no bloco da carga
   (`PF_AUDIT_SNAPSHOT`); `PREDICTION_VALUE` sem calibração; macros
-  `VW_ML_FEATURE_LINEAGE` e `VW_ML_MODEL_PREDICTION` e funções de conferência `DbQuery_*` e
+  `VW_ML_FEATURE_LINEAGE`, `VW_ML_MODEL_PREDICTION` e `VW_ML_MODEL_ARTIFACT_*` e funções de conferência `DbQuery_*` e
   `DbExtract_ML_MODEL_ARTIFACT*` em `gpc.gerais`.
 
 ## Em aberto

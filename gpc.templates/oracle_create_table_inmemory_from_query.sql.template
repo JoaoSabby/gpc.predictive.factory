@@ -109,16 +109,24 @@ DECLARE
 BEGIN
   -- Cria, na primeira execucao do usuario, a tabela temporaria dos nos da auditoria
   SELECT COUNT(*) INTO v_snapshot_existe FROM USER_TABLES WHERE TABLE_NAME = 'PF_AUDIT_SNAPSHOT';
+  -- Cargas paralelas podem criar a tabela ao mesmo tempo: ORA-00955 indica que outra
+  -- sessao ja a criou
   IF v_snapshot_existe = 0 THEN
-    EXECUTE IMMEDIATE q'[
-      CREATE GLOBAL TEMPORARY TABLE PF_AUDIT_SNAPSHOT (
-        TAG_ID       VARCHAR2(128) NOT NULL,
-        NODE_NAME    VARCHAR2(30)  NOT NULL,
-        NODE_CONTENT CLOB
-      ) ON COMMIT PRESERVE ROWS
-    ]';
+    BEGIN
+      EXECUTE IMMEDIATE q'[
+        CREATE GLOBAL TEMPORARY TABLE PF_AUDIT_SNAPSHOT (
+          TAG_ID       VARCHAR2(128) NOT NULL,
+          NODE_NAME    VARCHAR2(30)  NOT NULL,
+          NODE_CONTENT CLOB
+        ) ON COMMIT PRESERVE ROWS
+      ]';
+    EXCEPTION
+      WHEN OTHERS THEN
+        IF SQLCODE != -955 THEN
+          RAISE;
+        END IF;
+    END;
   END IF;
-
 
   -- Verifica se a tabela ja existe
   SELECT COUNT(*) INTO v_tabela_existe

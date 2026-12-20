@@ -1,0 +1,103 @@
+/*
+#' @title Macro que abre o artefato TUNE_MODEL_XGBOOST_BINARY_LOGISTIC do modelo
+#'
+#' @description
+#' Cria ou recria a função `VW_ML_MODEL_ARTIFACT_TUNE_MODEL_XGBOOST_BINARY_LOGISTIC`, uma
+#' macro SQL de tabela (`SQL_MACRO`, do tipo tabela, que é o padrão) usada como uma view
+#' com parâmetros, que abre em colunas o `CONTENT_JSON` do artefato
+#' `TUNE_MODEL_XGBOOST_BINARY_LOGISTIC` de `ML_MODEL_ARTIFACT`: o histórico do tuning do
+#' XGBoost (candidatos e melhor candidato). É executada por `DeployOracle()` depois da
+#' cópia das linhas. O placeholder `{{tag_function_name}}` recebe o nome da função.
+#'
+#' @details
+#' A macro devolve uma linha por candidato, com o identificador e o escore do melhor
+#' candidato repetidos.
+#'
+#' O modelo é escolhido pela chave natural do registro: target (`TARGET_MODEL`),
+#' horizonte de predição (`PREDICTION_HORIZON`) e geração de features do treino
+#' (`DATA_REFERENCIA`, `LANDMARK_WINDOW`, `SUMMARY_WINDOW`). O Oracle passa os parâmetros
+#' para o SQL gerado como bind variables:
+#'
+#' ```sql
+#' SELECT *
+#'   FROM VW_ML_MODEL_ARTIFACT_TUNE_MODEL_XGBOOST_BINARY_LOGISTIC(
+#'          :targetModel, :predictionHorizon, :dataReferencia, :landmarkWindow,
+#'          :summaryWindow);
+#' ```
+#'
+#' Valores que não cabem no tipo da coluna vêm nulos (`NULL ON ERROR`, padrão do
+#' `JSON_TABLE`). Exige o privilégio `CREATE PROCEDURE` e Oracle 19.7 ou superior; a
+#' cláusula é escrita sem `(TABLE)`, como no manual do 19c.
+#'
+#' @references
+#' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/SQL_MACRO-clause.html
+#'
+#' Oracle. Database SQL Language Reference 19c: JSON_TABLE.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_TABLE.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Macro de tabela: artefato TUNE_MODEL_XGBOOST_BINARY_LOGISTIC do modelo aberto em colunas
+CREATE OR REPLACE FUNCTION {{tag_function_name}} (
+  p_target_model       VARCHAR2,
+  p_prediction_horizon NUMBER,
+  p_data_referencia    DATE,
+  p_landmark_window    NUMBER,
+  p_summary_window     NUMBER
+) RETURN CLOB SQL_MACRO IS
+BEGIN
+  -- Devolve o SQL da macro
+  RETURN q'~
+SELECT
+  a.ID_ML_MODEL_REGISTRY,
+  r.TARGET_MODEL,
+  r.PREDICTION_HORIZON,
+  r.ID_ML_FEATURE_GENERATION,
+  g.DATA_REFERENCIA,
+  g.LANDMARK_WINDOW,
+  g.SUMMARY_WINDOW,
+  j.*
+FROM ML_MODEL_ARTIFACT a
+JOIN ML_LIBRARY_ARTIFACT b
+  ON b.ID_ML_LIBRARY_ARTIFACT = a.ID_ML_LIBRARY_ARTIFACT
+JOIN ML_MODEL_REGISTRY r
+  ON r.ID_ML_MODEL_REGISTRY = a.ID_ML_MODEL_REGISTRY
+JOIN ML_FEATURE_GENERATION g
+  ON g.ID_ML_FEATURE_GENERATION = r.ID_ML_FEATURE_GENERATION
+CROSS APPLY JSON_TABLE(
+  a.CONTENT_JSON FORMAT JSON, '$'
+    COLUMNS (
+      BEST_CANDIDATE_ID                       NUMBER          PATH '$.best.candidate_id',
+      BEST_SCORE                              NUMBER          PATH '$.best.score',
+      NESTED PATH '$.candidates[*]' COLUMNS (
+        CANDIDATE_SEQ                           FOR ORDINALITY,
+        CANDIDATE_ID                            NUMBER          PATH '$.candidate_id',
+        OBJECTIVE                               VARCHAR2(4000)  PATH '$.objective',
+        ETA                                     NUMBER          PATH '$.eta',
+        MAX_DEPTH                               NUMBER          PATH '$.max_depth',
+        MIN_CHILD_WEIGHT                        NUMBER          PATH '$.min_child_weight',
+        SUBSAMPLE                               NUMBER          PATH '$.subsample',
+        COLSAMPLE_BYTREE                        NUMBER          PATH '$.colsample_bytree',
+        COLSAMPLE_BYLEVEL                       NUMBER          PATH '$.colsample_bylevel',
+        COLSAMPLE_BYNODE                        NUMBER          PATH '$.colsample_bynode',
+        GAMMA                                   NUMBER          PATH '$.gamma',
+        LAMBDA                                  NUMBER          PATH '$.lambda',
+        ALPHA                                   NUMBER          PATH '$.alpha',
+        MAX_DELTA_STEP                          NUMBER          PATH '$.max_delta_step',
+        SCALE_POS_WEIGHT                        NUMBER          PATH '$.scale_pos_weight',
+        NROUNDS                                 NUMBER          PATH '$.nrounds',
+        SCORE                                   NUMBER          PATH '$.score'
+      )
+    )
+) j
+WHERE b.ARTIFACT_OBJECT = 'TUNE_MODEL_XGBOOST_BINARY_LOGISTIC'
+  AND r.TARGET_MODEL = p_target_model
+  AND r.PREDICTION_HORIZON = p_prediction_horizon
+  AND g.DATA_REFERENCIA = p_data_referencia
+  AND g.LANDMARK_WINDOW = p_landmark_window
+  AND g.SUMMARY_WINDOW = p_summary_window~';
+END;

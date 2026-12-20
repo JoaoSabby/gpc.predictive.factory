@@ -1,0 +1,87 @@
+/*
+#' @title Macro que abre o artefato LOG_PIPELINE_PROGRESS do modelo
+#'
+#' @description
+#' Cria ou recria a função `VW_ML_MODEL_ARTIFACT_LOG_PIPELINE_PROGRESS`, uma macro SQL de
+#' tabela (`SQL_MACRO`, do tipo tabela, que é o padrão) usada como uma view com
+#' parâmetros, que abre em colunas o `CONTENT_JSON` do artefato `LOG_PIPELINE_PROGRESS` de
+#' `ML_MODEL_ARTIFACT`: o progresso do pipeline `targets` (`tar_progress()`). É executada
+#' por `DeployOracle()` depois da cópia das linhas. O placeholder `{{tag_function_name}}`
+#' recebe o nome da função.
+#'
+#' @details
+#' A macro devolve uma linha por target.
+#'
+#' O modelo é escolhido pela chave natural do registro: target (`TARGET_MODEL`),
+#' horizonte de predição (`PREDICTION_HORIZON`) e geração de features do treino
+#' (`DATA_REFERENCIA`, `LANDMARK_WINDOW`, `SUMMARY_WINDOW`). O Oracle passa os parâmetros
+#' para o SQL gerado como bind variables:
+#'
+#' ```sql
+#' SELECT *
+#'   FROM VW_ML_MODEL_ARTIFACT_LOG_PIPELINE_PROGRESS(
+#'          :targetModel, :predictionHorizon, :dataReferencia, :landmarkWindow,
+#'          :summaryWindow);
+#' ```
+#'
+#' Valores que não cabem no tipo da coluna vêm nulos (`NULL ON ERROR`, padrão do
+#' `JSON_TABLE`). Exige o privilégio `CREATE PROCEDURE` e Oracle 19.7 ou superior; a
+#' cláusula é escrita sem `(TABLE)`, como no manual do 19c.
+#'
+#' @references
+#' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/SQL_MACRO-clause.html
+#'
+#' Oracle. Database SQL Language Reference 19c: JSON_TABLE.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_TABLE.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Macro de tabela: artefato LOG_PIPELINE_PROGRESS do modelo aberto em colunas
+CREATE OR REPLACE FUNCTION {{tag_function_name}} (
+  p_target_model       VARCHAR2,
+  p_prediction_horizon NUMBER,
+  p_data_referencia    DATE,
+  p_landmark_window    NUMBER,
+  p_summary_window     NUMBER
+) RETURN CLOB SQL_MACRO IS
+BEGIN
+  -- Devolve o SQL da macro
+  RETURN q'~
+SELECT
+  a.ID_ML_MODEL_REGISTRY,
+  r.TARGET_MODEL,
+  r.PREDICTION_HORIZON,
+  r.ID_ML_FEATURE_GENERATION,
+  g.DATA_REFERENCIA,
+  g.LANDMARK_WINDOW,
+  g.SUMMARY_WINDOW,
+  j.*
+FROM ML_MODEL_ARTIFACT a
+JOIN ML_LIBRARY_ARTIFACT b
+  ON b.ID_ML_LIBRARY_ARTIFACT = a.ID_ML_LIBRARY_ARTIFACT
+JOIN ML_MODEL_REGISTRY r
+  ON r.ID_ML_MODEL_REGISTRY = a.ID_ML_MODEL_REGISTRY
+JOIN ML_FEATURE_GENERATION g
+  ON g.ID_ML_FEATURE_GENERATION = r.ID_ML_FEATURE_GENERATION
+CROSS APPLY JSON_TABLE(
+  a.CONTENT_JSON FORMAT JSON, '$[*]'
+    COLUMNS (
+      TARGET_SEQ                              FOR ORDINALITY,
+      TARGET_NAME                             VARCHAR2(4000)  PATH '$.name',
+      TARGET_TYPE                             VARCHAR2(4000)  PATH '$.type',
+      TARGET_PARENT                           VARCHAR2(4000)  PATH '$.parent',
+      TARGET_BRANCHES                         NUMBER          PATH '$.branches',
+      TARGET_PROGRESS                         VARCHAR2(4000)  PATH '$.progress'
+    )
+) j
+WHERE b.ARTIFACT_OBJECT = 'LOG_PIPELINE_PROGRESS'
+  AND r.TARGET_MODEL = p_target_model
+  AND r.PREDICTION_HORIZON = p_prediction_horizon
+  AND g.DATA_REFERENCIA = p_data_referencia
+  AND g.LANDMARK_WINDOW = p_landmark_window
+  AND g.SUMMARY_WINDOW = p_summary_window~';
+END;
