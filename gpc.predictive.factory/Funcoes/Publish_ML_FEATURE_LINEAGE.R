@@ -29,7 +29,7 @@
 #'
 #' A tabela final da lineage é sempre o último item de `steps`. O conteúdo valida
 #' contra o `payload_schema` do contrato `GENERATE_FEATURE_LINEAGE` (cada item com
-#' `tag_id` no padrão `^CTAS_[A-Z0-9]{8}$`).
+#' `tag_id` no padrão `^[A-Z][A-Z0-9_]{0,127}$`).
 #'
 #' O `LINEAGE_CONTRACT` segue o evento de execução do OpenLineage (`RunEvent`), com a
 #' tabela de saída e as facetas do contexto (data de referência e janelas).

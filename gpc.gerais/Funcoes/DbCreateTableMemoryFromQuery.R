@@ -1,4 +1,4 @@
-#' @title Criar uma Tabela Oracle In-Memory a partir de uma Query e Auditar o CTAS
+#' @title Criar uma Tabela Oracle In-Memory a partir de uma Query e Auditar a Carga
 #'
 #' @usage
 #' DbCreateTableMemoryFromQuery(
@@ -13,9 +13,9 @@
 #' @description
 #' `r lifecycle::badge("homologado")`
 #'
-#' Cria no Oracle Database uma tabela In-Memory (prefixo `IM_`) por
-#' `CREATE TABLE AS SELECT` (CTAS), a partir de uma query `dbplyr` ou de um texto
-#' SQL, e devolve a auditoria da execução em JSON. Cada chamada corresponde a uma
+#' Cria no Oracle Database uma tabela In-Memory (prefixo `IM_`) e a carrega por
+#' `INSERT` direto com bind variables, a partir de uma query `dbplyr` ou de um texto
+#' SQL, e devolve a auditoria da carga em JSON. Cada chamada corresponde a uma
 #' etapa (`step`) do conteúdo da lineage gravado em `ML_FEATURE_LINEAGE`.
 #'
 #' @details
@@ -23,8 +23,6 @@
 #'
 #' 1. Normaliza o nome da tabela em maiúsculas e acrescenta o prefixo `IM_`
 #'     quando ausente.
-#' 1. Monta a declaração das variáveis do bloco PL/SQL com
-#'     `DbDeclareBindVariable()`, uma por coluna de `bindVariables`.
 #' 1. Define a cláusula de particionamento conforme as colunas da query:
 #'
 #' | Colunas presentes | Particionamento |
@@ -36,25 +34,35 @@
 #'
 #' 1. Renderiza o SQL da query `dbplyr` sem executá-lo.
 #' 1. Se a query termina em \code{\link{DbHints}}, remove o bloco externo e transfere
-#'     os hints para o bloco de hints do CTAS; um `PARALLEL` (ou `NO_PARALLEL`) informado
+#'     os hints para o bloco de hints do `SELECT` da carga; um `PARALLEL` (ou `NO_PARALLEL`) informado
 #'     substitui o grau `nThreadsInsert`.
-#' 1. Executa o template `ctas_create_table_inmemory_as_select.sql` por
-#'     `DbExecuteTemplate()`, com uma tag única de execução no hint `QB_NAME`.
+#' 1. Monta as declarações tipadas das variáveis do bloco PL/SQL
+#'     (`DbDeclareBindVariable()`), as chamadas `DBMS_SQL.BIND_VARIABLE` dos
+#'     placeholders presentes na query e a query da estrutura da tabela, com os
+#'     literais no lugar dos placeholders (`DbRenderBindVariables()`).
+#' 1. Executa o template `oracle_create_table_inmemory_from_query.sql` por
+#'     `DbExecuteTemplate()`: cria a tabela vazia (`CREATE TABLE ... WHERE 1 = 0`) e a
+#'     carrega por `INSERT` com os hints `APPEND` e `QB_NAME` e as bind variables.
 #' 1. Coleta a auditoria por `DbAudit()`, que inclui o nó `query` com o texto
 #'     renderizado, o resumo SHA-256 e os parâmetros do template.
 #' 1. Opcionalmente, coleta estatísticas e remove as tabelas temporárias
 #'     `IM_TMP*`.
 #'
-#' A tag de execução é `CTAS_` seguida de 8 caracteres de um UUID. Por ser única,
-#' localiza em `V$SQL` exatamente o cursor desta execução e cabe no limite de
-#' nomes de query block.
+#' A tag do hint `QB_NAME` é fixa para cada lineage: o nome da pasta base do projeto
+#' (`basename(getwd())`, por exemplo `gpc.predictive.of_inflow`) seguido do nome da
+#' tabela, em maiúsculas e com os caracteres fora de `A-Z`, `0-9` e `_` trocados por
+#' `_` (por exemplo, `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`). O texto do
+#' `INSERT` não muda entre execuções, e a auditoria localiza o cursor em `V$SQL` pela
+#' tag, no de execução mais recente.
 #'
 #' ::: {.callout-note}
-#' **Variáveis do bloco PL/SQL:** os valores de `bindVariables` são concatenados
-#' na query por `DbBindVariables()`. O SQL renderizado no R permanece idêntico
-#' entre meses, o que torna o resumo `query_sha256` comparável entre gerações da
-#' mesma lineage. O comando executado no Oracle contém os literais e, por isso,
-#' gera um cursor por execução.
+#' **Bind variables:** cada `DbBindVariables("nome")` da query vira o placeholder
+#' `:nome`, associado no `INSERT` à variável do bloco PL/SQL com o valor da coluna
+#' `nome` de `bindVariables`. O texto enviado ao Oracle não contém as datas, e o
+#' resumo `query_sha256` é comparável entre gerações da mesma lineage. A remoção e a
+#' criação da tabela invalidam o cursor, que passa por novo hard parse a cada
+#' execução; o `CREATE TABLE` da estrutura recebe os literais, pois DDL não aceita
+#' bind variable (ORA-01027).
 #' :::
 #'
 #' ::: {.callout-warning}
@@ -67,6 +75,7 @@
 #' ```{mermaid}
 #' flowchart LR
 #'   DbCreateTableMemoryFromQuery --> DbDeclareBindVariable
+#'   DbCreateTableMemoryFromQuery --> DbRenderBindVariables
 #'   DbCreateTableMemoryFromQuery --> DbExecuteTemplate
 #'   DbCreateTableMemoryFromQuery --> DbAudit
 #'   DbCreateTableMemoryFromQuery --> DbGatherStats
@@ -85,13 +94,13 @@
 #'   na query por `DbBindVariables()` (padrão: `tibble()`, sem variáveis).
 #' @param gatherStats Valor lógico; quando `TRUE`, coleta estatísticas da tabela
 #'   por `DbGatherStats()` (padrão: `FALSE`).
-#' @param nThreadsInsert Inteiro com o grau de paralelismo do `SELECT` do CTAS
+#' @param nThreadsInsert Inteiro com o grau de paralelismo do `SELECT` da carga
 #'   (padrão: `4L`), substituído por um `PARALLEL` vindo de \code{\link{DbHints}}.
 #' @param cleanTMP Valor lógico; quando `TRUE` e a tabela não é temporária, remove
 #'   da memória as tabelas com prefixo `IM_TMP` (padrão: `FALSE`).
 #'
 #' @returns Retorna invisivelmente um objeto da classe `json` (`jsonlite`) com a
-#'   auditoria do CTAS, no formato de um item de `steps` do contrato
+#'   auditoria da carga, no formato de um item de `steps` do contrato
 #'   `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @examples
@@ -124,7 +133,6 @@
 #' @importFrom digest digest
 #' @importFrom glue glue
 #' @importFrom stringr str_c str_detect
-#' @importFrom uuid UUIDgenerate
 #'
 #' @export
 DbCreateTableMemoryFromQuery <- function(
@@ -147,29 +155,6 @@ DbCreateTableMemoryFromQuery <- function(
   # Colunas da query, em maiusculas
   # Para query em texto, as colunas nao sao conhecidas antes da execucao
   colunasQuery <- toupper(colnames(queryConteudo))
-
-  # Declaracao das variaveis do bloco PL/SQL
-  # Cada coluna de bindVariables gera uma linha de declaracao, montada por
-  # DbDeclareBindVariable(). O conteudo de cada variavel e o literal SQL do
-  # seu valor, que DbBindVariables() concatena na query.
-  if(nrow(bindVariables) > 0L){
-
-    # Uma declaracao por variavel, a partir do primeiro valor de cada coluna
-    # O operador `[` preserva a classe do valor (Date, POSIXct, numero, texto)
-    bindVariablesDeclare <- stringr::str_c(
-      mapply(
-        FUN = DbDeclareBindVariable,
-        nomeVariavel = names(bindVariables),
-        valor = lapply(bindVariables, `[`, 1L),
-        USE.NAMES = FALSE
-      ),
-      collapse = "\n"
-    )
-
-  } else {
-    # Sem variaveis, nenhuma declaracao adicional e incluida no bloco
-    bindVariablesDeclare <- ""
-  }
 
   # Mensagem de progresso da execucao
   processID <- cli::cli_progress_step(
@@ -216,7 +201,7 @@ DbCreateTableMemoryFromQuery <- function(
     queryConteudo <- as.character(dbplyr::sql_render(queryConteudo))
   }
 
-  # Hints de DbHints: o bloco externo e removido e os hints passam ao bloco do CTAS,
+  # Hints de DbHints: o bloco externo e removido e os hints passam ao SELECT da carga,
   # o primeiro bloco do comando, ao lado de QB_NAME
   padraoHints <- "^SELECT /\\*\\+ (.*?) \\*/ \\*\nFROM \\(\n([\\s\\S]*)\n\\)$"
   hintsConsulta <- character(0L)
@@ -229,28 +214,69 @@ DbCreateTableMemoryFromQuery <- function(
     paste0("PARALLEL(", nThreadsInsert, ")")
   blocoHintsCtas <- paste(c(hintParalelo, hintsConsulta), collapse = " ")
 
-  # Tag unica da execucao, inserida no hint QB_NAME do CTAS
-  # A tag localiza em V$SQL o cursor desta execucao
-  tagId <- stringr::str_c("CTAS_", toupper(substr(uuid::UUIDgenerate(), 1L, 8L)))
+  ## Bind variables
+  # Uma declaracao tipada por coluna de bindVariables, a partir do primeiro valor
+  # O operador `[[` seguido de `[` preserva a classe do valor (Date, POSIXct, numero, texto)
+  # Sem variaveis, a declaracao fica vazia
+  bindVariablesDeclare <- stringr::str_c(
+    vapply(
+      X = names(bindVariables),
+      FUN = \(nome) DbDeclareBindVariable(nome, bindVariables[[nome]][1L]),
+      FUN.VALUE = character(1L),
+      USE.NAMES = FALSE
+    ),
+    collapse = "\n  "
+  )
+
+  # Variaveis presentes na query: DBMS_SQL recusa bind de placeholder ausente (ORA-01006)
+  nomesPresentes <- Filter(
+    f = \(nome) grepl(stringr::str_c(":", nome, "(?![A-Za-z0-9_])"), queryConteudo, perl = TRUE),
+    x = names(bindVariables)
+  )
+
+  # Associacao de cada placeholder presente a sua variavel do bloco PL/SQL
+  bindVariablesCalls <- stringr::str_c(
+    "DBMS_SQL.BIND_VARIABLE(v_cursor, ':", nomesPresentes, "', \"", nomesPresentes, "\");",
+    collapse = "\n    "
+  )
+
+  # Query da estrutura da tabela, com os literais no lugar dos placeholders
+  # O CREATE TABLE nao aceita bind variable (ORA-01027)
+  queryDdl <- DbRenderBindVariables(
+    queryConteudo = queryConteudo,
+    bindVariables = bindVariables
+  )
+
+  ## Identificacao do cursor
+  # Tag fixa da lineage no hint QB_NAME: pasta base do projeto e nome da tabela, em
+  # identificador Oracle. O texto do INSERT nao muda entre execucoes, e a auditoria
+  # localiza o cursor em V$SQL pela tag
+  tagId <- stringr::str_replace_all(
+    string = toupper(stringr::str_c(basename(getwd()), "_", nomeTabela)),
+    pattern = "[^A-Z0-9_]",
+    replacement = "_"
+  )
 
   # Parametros do template, registrados tambem no no query da auditoria
   tagsTemplate <- list(
-    tag_id = tagId,
+    tag_qb_name = stringr::str_c("QB_NAME(", tagId, ")"),
     tag_table_name = nomeTabela,
     tag_query_content = queryConteudo,
+    tag_query_ddl = queryDdl,
     tag_bind_variables = bindVariablesDeclare,
+    tag_bind_calls = bindVariablesCalls,
     tag_parallel_degree = nThreadsInsert,
     tag_hints = blocoHintsCtas,
     tag_partition_clause = clausulaParticao
   )
 
-  # Executa o CTAS pelo template PL/SQL
+  # Cria e carrega a tabela pelo template PL/SQL
   DbExecuteTemplate(
-    fileTemplate = "ctas_create_table_inmemory_as_select.sql",
+    fileTemplate = "oracle_create_table_inmemory_from_query.sql",
     tagsTemplate = tagsTemplate
   )
 
-  # Coleta a auditoria do CTAS
+  # Coleta a auditoria da carga
   # O no query registra o SQL renderizado no R, seu resumo SHA-256 e os
   # parametros do template, inclusive as variaveis do bloco PL/SQL
   resultLineage <- DbAudit(
@@ -284,7 +310,7 @@ DbCreateTableMemoryFromQuery <- function(
   # Fim do processo
   cli::cli_progress_done(processID)
 
-  # Retorna a auditoria do CTAS, invisivel
+  # Retorna a auditoria da carga, invisivel
   return(invisible(resultLineage))
 }
 ####

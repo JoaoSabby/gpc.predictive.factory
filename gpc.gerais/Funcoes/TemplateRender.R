@@ -29,7 +29,7 @@
 #' \code{\link{TemplateRead}}, \code{\link[glue]{glue}}.
 #'
 #' @param fileTemplate Caractere de comprimento 1 com o nome do template, sem a extensão
-#'   `.template` (ex.: `"ctas_create_table_inmemory_as_select.sql"`).
+#'   `.template` (ex.: `"oracle_create_table_inmemory_from_query.sql"`).
 #' @param tagsTemplate Lista ou vetor nomeado com os valores dos marcadores; todos os
 #'   elementos devem ter nome.
 #'
@@ -44,7 +44,7 @@
 #' @examples
 #' \dontrun{
 #' sqlCtas <- TemplateRender(
-#'   fileTemplate = "ctas_create_table_inmemory_as_select.sql",
+#'   fileTemplate = "oracle_create_table_inmemory_from_query.sql",
 #'   tagsTemplate = list(tag_table_name = "IM_ML_CLIENTE_TREINO")
 #' )
 #' }

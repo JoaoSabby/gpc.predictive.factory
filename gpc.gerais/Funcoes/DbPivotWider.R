@@ -57,20 +57,13 @@ DbPivotWider <- function(.data, names_from, values_from, valores = NULL, names_p
       dbplyr::sql_render() |>
       as.character()
 
-    # As referencias a variaveis do bloco PL/SQL (DbBindVariables) so existem dentro do
-    # CTAS; fora dele, sao trocadas pelo literal do valor de bindVariables do chamador
+    # As bind variables (DbBindVariables) so sao associadas dentro do bloco PL/SQL da
+    # carga; fora dele, sao trocadas pelo literal do valor de bindVariables do chamador
     bindVariables <- get0("bindVariables", envir = parent.frame(), inherits = TRUE)
     if(is.data.frame(bindVariables) && nrow(bindVariables) > 0L){
-      literais <- vapply(
-        X = names(bindVariables),
-        FUN = \(nome) gsub("''", "'", sub("^.*:= '(.*)';$", "\\1", DbDeclareBindVariable(nome, bindVariables[[nome]][1L])), fixed = TRUE),
-        FUN.VALUE = character(1L)
-      )
-      sqlValores <- purrr::reduce2(
-        .x = names(literais),
-        .y = literais,
-        .f = \(texto, nome, literal) gsub(paste0("]' || \"", nome, "\" || q'["), literal, texto, fixed = TRUE),
-        .init = sqlValores
+      sqlValores <- DbRenderBindVariables(
+        queryConteudo = sqlValores,
+        bindVariables = bindVariables
       )
     }
 

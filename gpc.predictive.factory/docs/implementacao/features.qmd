@@ -155,32 +155,35 @@ flowchart TB
 Três mecanismos garantem rastreabilidade e reprodutibilidade:
 
 - **Bind variables:** as datas e janelas formam a tibble `bindVariables`, declarada no
-  bloco PL/SQL do CTAS. `DbDeclareBindVariable()` converte cada valor em literal Oracle
-  (@tbl-literais) e, na consulta, `DbBindVariables("dataFeatures")` referencia a
-  variável. O texto SQL renderizado pelo R, e o seu SHA-256, é o mesmo em todos os meses;
-  apenas os valores declarados mudam.
-- **Auditoria por CTAS:** `DbCreateTableMemoryFromQuery()` insere no hint `QB_NAME` uma
-  tag `CTAS_` com oito caracteres de um UUID, executa o CTAS e devolve o documento de
-  `DbAudit()`, com oito nós de diagnóstico (@tbl-nos-auditoria). A lineage acumula esses
-  documentos em `lineageSteps`, e a tabela final é o último item.
+  bloco PL/SQL da carga com o tipo de cada valor (`DbDeclareBindVariable()`). Na
+  consulta, `DbBindVariables("dataFeatures")` gera o placeholder `:dataFeatures`, que o
+  `INSERT` da carga associa à variável por `DBMS_SQL.BIND_VARIABLE`. O texto SQL
+  enviado ao Oracle, e o seu SHA-256, é o mesmo em todos os meses; o valor chega ao
+  otimizador como bind variable. Só o `CREATE TABLE` da estrutura vazia recebe os
+  literais (@tbl-literais), pois DDL não aceita bind variable.
+- **Auditoria por carga:** `DbCreateTableMemoryFromQuery()` insere no hint `QB_NAME`
+  uma tag fixa da lineage (pasta base do projeto e nome da tabela, como
+  `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`), cria e carrega a tabela e devolve o
+  documento de `DbAudit()`, com oito nós de diagnóstico (@tbl-nos-auditoria). A lineage
+  acumula esses documentos em `lineageSteps`, e a tabela final é o último item.
 - **Reaproveitamento:** com `featureGenerationProcessed = TRUE`, a lineage retorna o nome
   da tabela sem executar, pois o contexto já foi publicado.
 - **Hints de comando:** `DbHints()`, aplicada ao final da consulta `dbplyr`, define os
   hints do otimizador para o comando inteiro, como `PARALLEL(8)` e `NO_MONITOR`;
-  `DbCreateTableMemoryFromQuery()` os leva ao bloco de hints do CTAS, ao lado de
+  `DbCreateTableMemoryFromQuery()` os leva ao bloco de hints do `SELECT` da carga, ao lado de
   `QB_NAME`.
 
-: Conversão de valores R em literais Oracle por `DbDeclareBindVariable()` {#tbl-literais tbl-colwidths="[32,68]"}
+: Conversão de valores R em literais Oracle por `DbRenderLiteral()`, usados na inicialização das variáveis e no `CREATE TABLE` da estrutura {#tbl-literais tbl-colwidths="[32,68]"}
 
 | Valor em R | Literal declarado |
 |:---|:---|
 | `NA` | `NULL` |
 | `POSIXct` | `TO_DATE('AAAA-MM-DD HH24:MI:SS', 'YYYY-MM-DD HH24:MI:SS')` |
 | `Date` ou texto ISO | `DATE 'AAAA-MM-DD'` |
-| número | valor com até 15 dígitos, sem notação científica |
+| número | `as.character()` do valor (notação científica nos extremos, aceita pelo Oracle) |
 | texto | entre apóstrofos, com apóstrofos internos duplicados |
 
-: Nós do documento de auditoria de cada CTAS {#tbl-nos-auditoria tbl-colwidths="[28,34,38]"}
+: Nós do documento de auditoria de cada carga {#tbl-nos-auditoria tbl-colwidths="[28,34,38]"}
 
 | Nó | Script em `gpc.templates` | Fonte no Oracle |
 |:---|:---|:---|

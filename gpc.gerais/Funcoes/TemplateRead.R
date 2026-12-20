@@ -42,7 +42,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' TemplateRead("ctas_create_table_inmemory_as_select.sql")
+#' TemplateRead("oracle_create_table_inmemory_from_query.sql")
 #' }
 #'
 #' @seealso \code{\link{TemplateRender}}, \code{\link{DbExecuteTemplate}}
