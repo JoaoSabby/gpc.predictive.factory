@@ -75,13 +75,13 @@ walk(
   }
 )
 
-# Cursor do INSERT da carga em V$SQL, localizado pela tag do hint QB_NAME
+# Cursor do INSERT da carga em V$SQL, localizado pela tag do comentario PF_LINEAGE
 LerCursorCarga <- function(tagId){
   cursorCarga <- dbGetQuery(
     conn = ConexaoTeste(),
     statement = str_c(
       "SELECT sql_id, child_number, loads, executions, sql_fulltext FROM v$sql ",
-      "WHERE command_type = 2 AND sql_fulltext LIKE '%QB_NAME(", tagId, ")%' ",
+      "WHERE command_type = 2 AND sql_fulltext LIKE '%PF_LINEAGE: ", tagId, " */%' ",
       "ORDER BY last_active_time DESC FETCH FIRST 1 ROW ONLY"
     )
   )
@@ -157,7 +157,7 @@ walk(
         ),
         envir = globalenv()
       )
-      # A tag do QB_NAME usa a pasta base do projeto, como no pipeline
+      # A tag PF_LINEAGE usa a pasta base do projeto, como no pipeline
       setwd(file.path(Sys.getenv("PF_TEST_REPO"), str_c("gpc.predictive.", learningTask)))
       nomeTabela <- Generate_TARGET(
         tabelaClientesValidosTreino = "IM_ML_CLIENTES_VALIDOS_TREINO",
@@ -203,6 +203,17 @@ walk(
         str_to_upper(unique(bindsCapturados$NAME)),
         c(":DATAREFERENCIA", ":DATATARGETSTART", ":DATATARGETLIMIT")
       )
+
+      # Bind peeking ligado no cursor: sem _optim_peek_user_binds = false
+      peekDesligado <- dbGetQuery(
+        conn = ConexaoTeste(),
+        statement = str_c(
+          "SELECT COUNT(*) AS N FROM v$sql_optimizer_env WHERE sql_id = '",
+          cursorCarga$SQL_ID, "' AND child_number = ", cursorCarga$CHILD_NUMBER,
+          " AND name = '_optim_peek_user_binds' AND LOWER(value) = 'false'"
+        )
+      )$N
+      expect_equal(as.integer(peekDesligado), 0L)
 
       # Auditoria da carga: localiza o mesmo cursor pela tag
       auditoria <- jsonlite::fromJSON(DbAudit(tagId = tagId, nomeTabela = nomeTabela))

@@ -11,12 +11,12 @@
 #'
 #' | Placeholder | Conteúdo |
 #' |---|---|
-#' | `{{tag_qb_name}}` | hint `QB_NAME` do `SELECT` da carga, que identifica o cursor em `V$SQL` |
+#' | `{{tag_id}}` | tag fixa da lineage, no comentário `/* PF_LINEAGE: ... */` do `INSERT`, que identifica o cursor em `V$SQL` |
 #' | `{{tag_table_name}}` | nome da tabela, com prefixo `IM_` |
 #' | `{{tag_query_content}}` | SQL renderizado da query, com os placeholders `:nome` |
 #' | `{{tag_query_ddl}}` | a mesma query com os literais no lugar dos placeholders |
 #' | `{{tag_bind_variables}}` | declarações tipadas das variáveis do bloco PL/SQL |
-#' | `{{tag_bind_calls}}` | chamadas `DBMS_SQL.BIND_VARIABLE`, uma por placeholder da query |
+#' | `{{tag_bind_using}}` | cláusula `USING` com as variáveis, uma por ocorrência de placeholder, na ordem do texto |
 #' | `{{tag_parallel_degree}}` | grau `nThreadsInsert`, registrado no comentário do bloco |
 #' | `{{tag_hints}}` | hints do `SELECT`: `PARALLEL` e os hints de `DbHints()` |
 #' | `{{tag_partition_clause}}` | cláusula de particionamento |
@@ -27,9 +27,12 @@
 #' 1. Criação da tabela vazia por `CREATE TABLE ... AS SELECT ... WHERE 1 = 0`. O
 #'    Oracle não aceita bind variable em DDL (ORA-01027); por isso a estrutura usa a
 #'    query com os literais, sem ler dados.
-#' 1. Carga por `INSERT` com os hints `APPEND` e `ENABLE_PARALLEL_DML` executado por `DBMS_SQL`,
-#'    com cada placeholder associado por nome à variável do bloco. O texto do `INSERT`
-#'    não contém valores e é o mesmo em qualquer data de referência.
+#' 1. Carga por `INSERT` com os hints `APPEND` e `ENABLE_PARALLEL_DML`, executado por
+#'    `EXECUTE IMMEDIATE ... USING`. Em SQL dinâmico, o `USING` associa os valores por
+#'    posição: um argumento por ocorrência de placeholder, na ordem do texto. O texto do
+#'    `INSERT` não contém valores e é o mesmo em qualquer data de referência. O
+#'    `EXECUTE IMMEDIATE` mantém o bind peeking; o `DBMS_SQL` o desliga
+#'    (`OPT_PARAM('_optim_peek_user_binds' 'false')`), o que piora a estimativa de linhas.
 #' 1. `COMMIT` da carga direta e `ALTER TABLE ... READ ONLY`.
 #'
 #' A tabela é criada sem log (`NOLOGGING`) e com `INMEMORY MEMCOMPRESS FOR QUERY LOW
@@ -44,8 +47,8 @@
 #' Oracle. Database In-Memory Guide 19c.
 #' https://docs.oracle.com/en/database/oracle/oracle-database/19/inmem/index.html
 #'
-#' Oracle. PL/SQL Packages and Types Reference 19c: DBMS_SQL.
-#' https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_SQL.html
+#' Oracle. Database PL/SQL Language Reference 19c: EXECUTE IMMEDIATE Statement.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html
 #'
 #' @md
 #'
@@ -53,14 +56,12 @@
 #' {{< include /docs/authors.qmd >}}
 */
 /*
-  {{tag_qb_name}}
+  {{tag_id}}
   {{tag_table_name}}
   {{tag_parallel_degree}}
   {{tag_hints}}
 */
 DECLARE
-  v_cursor                        INTEGER;
-  v_rows                          INTEGER;
   {{tag_bind_variables}}
 BEGIN
 
@@ -110,31 +111,18 @@ BEGIN
     WHERE 1 = 0
   ]';
 
-  -- Carrega a tabela com bind variables reais, associadas por nome
-  v_cursor := DBMS_SQL.OPEN_CURSOR;
-  BEGIN
-    DBMS_SQL.PARSE(
-      v_cursor,
-      q'[
+  -- Carrega a tabela com bind variables reais, associadas por posicao no USING
+  -- O comentario PF_LINEAGE identifica o cursor em V$SQL para a auditoria
+  EXECUTE IMMEDIATE q'[
     INSERT /*+ APPEND ENABLE_PARALLEL_DML */ INTO {{tag_table_name}}
+    /* PF_LINEAGE: {{tag_id}} */
     SELECT
-      /*+ {{tag_qb_name}} {{tag_hints}} */ *
+      /*+ {{tag_hints}} */ *
     FROM (
       {{tag_query_content}}
     )
-      ]',
-      DBMS_SQL.NATIVE
-    );
-    {{tag_bind_calls}}
-    v_rows := DBMS_SQL.EXECUTE(v_cursor);
-    DBMS_SQL.CLOSE_CURSOR(v_cursor);
-  EXCEPTION
-    WHEN OTHERS THEN
-      IF DBMS_SQL.IS_OPEN(v_cursor) THEN
-        DBMS_SQL.CLOSE_CURSOR(v_cursor);
-      END IF;
-      RAISE;
-  END;
+  ]'
+  {{tag_bind_using}};
 
   -- Confirma a carga direta antes de alterar a tabela
   COMMIT;

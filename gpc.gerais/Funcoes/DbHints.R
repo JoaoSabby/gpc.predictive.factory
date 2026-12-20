@@ -24,8 +24,8 @@
 #' pelo \pkg{dbplyr}.
 #'
 #' Quando a consulta é gravada por \code{\link{DbCreateTableMemoryFromQuery}}, os hints
-#' são transferidos para o bloco de hints do próprio `CREATE TABLE AS SELECT`, ao lado de
-#' `QB_NAME`; um `PARALLEL` informado aqui substitui o grau `nThreadsInsert` daquela
+#' são transferidos para o bloco de hints do `SELECT` do `INSERT` que carrega a tabela;
+#' um `PARALLEL` informado aqui substitui o grau `nThreadsInsert` daquela
 #' função.
 #'
 #' Se a consulta não usa conexão `ROracle` (acesso pelo DuckDB, com

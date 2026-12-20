@@ -6,8 +6,8 @@
 #' @description
 #' Insere, numa consulta dbplyr, o placeholder `:bindVariable` de uma bind variable do
 #' Oracle. O valor fica fora do texto SQL: `DbCreateTableMemoryFromQuery()` declara a
-#' variável no bloco PL/SQL (`DbDeclareBindVariable()`) e a associa ao placeholder por
-#' `DBMS_SQL.BIND_VARIABLE` no `INSERT` que carrega a tabela.
+#' variável no bloco PL/SQL (`DbDeclareBindVariable()`) e a associa ao placeholder pela
+#' cláusula `USING` do `EXECUTE IMMEDIATE` que carrega a tabela.
 #'
 #' @details
 #' O texto SQL enviado ao Oracle é o mesmo em qualquer data de referência, e o valor
@@ -25,15 +25,15 @@
 #'   \code{\link{DbCreateTableMemoryFromQuery}}
 #'
 #' @references
-#' Oracle. PL/SQL Packages and Types Reference 19c: DBMS_SQL.
-#' https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_SQL.html
+#' Oracle. Database PL/SQL Language Reference 19c: EXECUTE IMMEDIATE Statement.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html
 #'
 #' @importFrom dbplyr sql
 #'
 #' @export
 DbBindVariables <- function(bindVariable) {
 
-  # Placeholder da bind variable, associado ao valor por DBMS_SQL.BIND_VARIABLE
+  # Placeholder da bind variable, associado ao valor pelo USING do EXECUTE IMMEDIATE
   placeholder <- sql(paste0(":", bindVariable))
 
   # Retorna o placeholder

@@ -42,8 +42,8 @@
 #'   documento de auditoria (ex.: `"execution_plan"`).
 #' @param nodeScript Vetor de caracteres de comprimento 1 com o nome do script,
 #'   sem a extensão `.template` (ex.: `"query_execution_plan.sql"`).
-#' @param tagId Vetor de caracteres de comprimento 1 com a tag do hint `QB_NAME`
-#'   do CTAS.
+#' @param tagId Vetor de caracteres de comprimento 1 com a tag do comentário
+#'   `PF_LINEAGE` do `INSERT` da carga.
 #' @param nomeTabela Vetor de caracteres de comprimento 1 com o nome da tabela
 #'   criada pelo CTAS.
 #' @param nosOpcionais Vetor de caracteres com os nomes dos nós que podem ficar
@@ -57,7 +57,7 @@
 #' no <- DbAuditNode(
 #'   nodeName = "table_columns",
 #'   nodeScript = "query_table_columns.sql",
-#'   tagId = "CTAS_1A2B3C4D",
+#'   tagId = "GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO",
 #'   nomeTabela = "IM_ML_CLIENTE_TREINO"
 #' )
 #' }

@@ -9,8 +9,8 @@
 #' Monta a linha de declaração de uma variável do bloco PL/SQL do template
 #' `oracle_create_table_inmemory_from_query.sql.template`, com o tipo Oracle do valor
 #' do R e inicializada com o seu literal (`DbRenderLiteral()`). A variável é associada
-#' ao placeholder `:nomeVariavel` da query (`DbBindVariables()`) por
-#' `DBMS_SQL.BIND_VARIABLE`.
+#' ao placeholder `:nomeVariavel` da query (`DbBindVariables()`) pela cláusula `USING`
+#' do `EXECUTE IMMEDIATE`.
 #'
 #' @details
 #' O tipo segue a classe do valor no R:

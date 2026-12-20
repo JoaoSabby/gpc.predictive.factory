@@ -157,12 +157,12 @@ Três mecanismos garantem rastreabilidade e reprodutibilidade:
 - **Bind variables:** as datas e janelas formam a tibble `bindVariables`, declarada no
   bloco PL/SQL da carga com o tipo de cada valor (`DbDeclareBindVariable()`). Na
   consulta, `DbBindVariables("dataFeatures")` gera o placeholder `:dataFeatures`, que o
-  `INSERT` da carga associa à variável por `DBMS_SQL.BIND_VARIABLE`. O texto SQL
+  `INSERT` da carga associa à variável pelo `USING` do `EXECUTE IMMEDIATE`. O texto SQL
   enviado ao Oracle, e o seu SHA-256, é o mesmo em todos os meses; o valor chega ao
   otimizador como bind variable. Só o `CREATE TABLE` da estrutura vazia recebe os
   literais (@tbl-literais), pois DDL não aceita bind variable.
-- **Auditoria por carga:** `DbCreateTableMemoryFromQuery()` insere no hint `QB_NAME`
-  uma tag fixa da lineage (pasta base do projeto e nome da tabela, como
+- **Auditoria por carga:** `DbCreateTableMemoryFromQuery()` insere no comentário
+  `/* PF_LINEAGE: ... */` do `INSERT` uma tag fixa da lineage (pasta base do projeto e nome da tabela, como
   `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`), cria e carrega a tabela e devolve o
   documento de `DbAudit()`, com oito nós de diagnóstico (@tbl-nos-auditoria). A lineage
   acumula esses documentos em `lineageSteps`, e a tabela final é o último item.
@@ -170,8 +170,7 @@ Três mecanismos garantem rastreabilidade e reprodutibilidade:
   da tabela sem executar, pois o contexto já foi publicado.
 - **Hints de comando:** `DbHints()`, aplicada ao final da consulta `dbplyr`, define os
   hints do otimizador para o comando inteiro, como `PARALLEL(8)` e `NO_MONITOR`;
-  `DbCreateTableMemoryFromQuery()` os leva ao bloco de hints do `SELECT` da carga, ao lado de
-  `QB_NAME`.
+  `DbCreateTableMemoryFromQuery()` os leva ao bloco de hints do `SELECT` da carga.
 
 : Conversão de valores R em literais Oracle por `DbRenderLiteral()`, usados na inicialização das variáveis e no `CREATE TABLE` da estrutura {#tbl-literais tbl-colwidths="[32,68]"}
 

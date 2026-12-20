@@ -169,7 +169,7 @@
           "additionalProperties": false,
           "properties": {
             "tag_id": {
-              "description": "Tag fixa da lineage no hint QB_NAME do INSERT da carga: pasta base do projeto e nome da tabela, em identificador Oracle.",
+              "description": "Tag fixa da lineage no comentário PF_LINEAGE do INSERT da carga: pasta base do projeto e nome da tabela, em identificador Oracle.",
               "type": "string",
               "pattern": "^[A-Z][A-Z0-9_]{0,127}$"
             },

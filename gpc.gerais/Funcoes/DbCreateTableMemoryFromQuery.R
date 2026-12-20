@@ -37,23 +37,24 @@
 #'     os hints para o bloco de hints do `SELECT` da carga; um `PARALLEL` (ou `NO_PARALLEL`) informado
 #'     substitui o grau `nThreadsInsert`.
 #' 1. Monta as declarações tipadas das variáveis do bloco PL/SQL
-#'     (`DbDeclareBindVariable()`), as chamadas `DBMS_SQL.BIND_VARIABLE` dos
-#'     placeholders presentes na query e a query da estrutura da tabela, com os
+#'     (`DbDeclareBindVariable()`), a cláusula `USING` com uma variável por
+#'     ocorrência de placeholder, na ordem do texto, e a query da estrutura da tabela, com os
 #'     literais no lugar dos placeholders (`DbRenderBindVariables()`).
 #' 1. Executa o template `oracle_create_table_inmemory_from_query.sql` por
 #'     `DbExecuteTemplate()`: cria a tabela vazia (`CREATE TABLE ... WHERE 1 = 0`) e a
-#'     carrega por `INSERT` com os hints `APPEND` e `QB_NAME` e as bind variables.
+#'     carrega por `INSERT /*+ APPEND */ ... USING`, com as bind variables.
 #' 1. Coleta a auditoria por `DbAudit()`, que inclui o nó `query` com o texto
 #'     renderizado, o resumo SHA-256 e os parâmetros do template.
 #' 1. Opcionalmente, coleta estatísticas e remove as tabelas temporárias
 #'     `IM_TMP*`.
 #'
-#' A tag do hint `QB_NAME` é fixa para cada lineage: o nome da pasta base do projeto
+#' A tag do cursor é fixa para cada lineage: o nome da pasta base do projeto
 #' (`basename(getwd())`, por exemplo `gpc.predictive.of_inflow`) seguido do nome da
 #' tabela, em maiúsculas e com os caracteres fora de `A-Z`, `0-9` e `_` trocados por
-#' `_` (por exemplo, `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`). O texto do
-#' `INSERT` não muda entre execuções, e a auditoria localiza o cursor em `V$SQL` pela
-#' tag, no de execução mais recente.
+#' `_` (por exemplo, `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`). Ela vai no
+#' comentário `/* PF_LINEAGE: <tag> */` do `INSERT`, que identifica os SQLs das
+#' lineages em `V$SQL`. O hint `QB_NAME` não serve para isso: o Oracle recusa nomes de
+#' query block com mais de 20 caracteres (`hinted query block name is too long`).
 #'
 #' ::: {.callout-note}
 #' **Bind variables:** cada `DbBindVariables("nome")` da query vira o placeholder
@@ -202,7 +203,7 @@ DbCreateTableMemoryFromQuery <- function(
   }
 
   # Hints de DbHints: o bloco externo e removido e os hints passam ao SELECT da carga,
-  # o primeiro bloco do comando, ao lado de QB_NAME
+  # o primeiro bloco do comando
   padraoHints <- "^SELECT /\\*\\+ (.*?) \\*/ \\*\nFROM \\(\n([\\s\\S]*)\n\\)$"
   hintsConsulta <- character(0L)
   if(grepl(padraoHints, queryConteudo, perl = TRUE)){
@@ -228,17 +229,25 @@ DbCreateTableMemoryFromQuery <- function(
     collapse = "\n  "
   )
 
-  # Variaveis presentes na query: DBMS_SQL recusa bind de placeholder ausente (ORA-01006)
-  nomesPresentes <- Filter(
-    f = \(nome) grepl(stringr::str_c(":", nome, "(?![A-Za-z0-9_])"), queryConteudo, perl = TRUE),
-    x = names(bindVariables)
-  )
+  # Ocorrencias dos placeholders na ordem do texto
+  # Em SQL dinamico, o USING associa por posicao: uma variavel por ocorrencia
+  ocorrenciasBind <- character(0L)
+  if(ncol(bindVariables) > 0L){
+    ocorrenciasBind <- stringr::str_extract_all(
+      string = queryConteudo,
+      pattern = stringr::str_c(
+        "(?<=:)(", stringr::str_c(names(bindVariables), collapse = "|"), ")(?![A-Za-z0-9_])"
+      )
+    )[[1L]]
+  }
 
-  # Associacao de cada placeholder presente a sua variavel do bloco PL/SQL
-  bindVariablesCalls <- stringr::str_c(
-    "DBMS_SQL.BIND_VARIABLE(v_cursor, ':", nomesPresentes, "', \"", nomesPresentes, "\");",
-    collapse = "\n    "
-  )
+  # Clausula USING do EXECUTE IMMEDIATE; vazia quando a query nao tem placeholders
+  bindVariablesUsing <- ""
+  if(length(ocorrenciasBind) > 0L){
+    bindVariablesUsing <- stringr::str_c(
+      "USING ", stringr::str_c("\"", ocorrenciasBind, "\"", collapse = ", ")
+    )
+  }
 
   # Query da estrutura da tabela, com os literais no lugar dos placeholders
   # O CREATE TABLE nao aceita bind variable (ORA-01027)
@@ -248,9 +257,10 @@ DbCreateTableMemoryFromQuery <- function(
   )
 
   ## Identificacao do cursor
-  # Tag fixa da lineage no hint QB_NAME: pasta base do projeto e nome da tabela, em
-  # identificador Oracle. O texto do INSERT nao muda entre execucoes, e a auditoria
-  # localiza o cursor em V$SQL pela tag
+  # Tag fixa da lineage no comentario PF_LINEAGE do INSERT: pasta base do projeto e
+  # nome da tabela. O texto do INSERT nao muda entre execucoes, e a auditoria localiza
+  # o cursor em V$SQL pela tag. O hint QB_NAME nao serve: o Oracle recusa nomes de query
+  # block com mais de 20 caracteres
   tagId <- stringr::str_replace_all(
     string = toupper(stringr::str_c(basename(getwd()), "_", nomeTabela)),
     pattern = "[^A-Z0-9_]",
@@ -259,12 +269,12 @@ DbCreateTableMemoryFromQuery <- function(
 
   # Parametros do template, registrados tambem no no query da auditoria
   tagsTemplate <- list(
-    tag_qb_name = stringr::str_c("QB_NAME(", tagId, ")"),
+    tag_id = tagId,
     tag_table_name = nomeTabela,
     tag_query_content = queryConteudo,
     tag_query_ddl = queryDdl,
     tag_bind_variables = bindVariablesDeclare,
-    tag_bind_calls = bindVariablesCalls,
+    tag_bind_using = bindVariablesUsing,
     tag_parallel_degree = nThreadsInsert,
     tag_hints = blocoHintsCtas,
     tag_partition_clause = clausulaParticao
