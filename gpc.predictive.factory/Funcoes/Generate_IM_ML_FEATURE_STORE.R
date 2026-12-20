@@ -179,7 +179,7 @@ Generate_IM_ML_FEATURE_STORE <- function(
   # Interrompe quando alguma lineage esta vazia
   if(length(tabelasVazias) > 0L){
     listaVazias <- paste(tabelasVazias, collapse = ", ")
-    cli::cli_abort("As tabelas das lineages estão vazias: {listaVazias}. Execute de novo as lineages antes da feature store.")
+    cli::cli_abort("Lineages vazias: {listaVazias}. Execute as lineages antes da feature store.")
   }
 
   ## Criacao do join group
