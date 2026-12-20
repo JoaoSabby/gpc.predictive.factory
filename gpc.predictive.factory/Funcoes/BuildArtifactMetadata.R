@@ -107,7 +107,7 @@ BuildArtifactMetadata <- function(
   ## Componentes CycloneDX
   # Versoes dos pacotes lidas na execucao
   versoes <- vapply(lapply(pacotes, utils::packageVersion), as.character, character(1L))
-  componentes <- data.frame(
+  componentes <- tibble::tibble(
     type = "library",
     name = pacotes,
     version = versoes,

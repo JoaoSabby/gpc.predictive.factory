@@ -68,19 +68,18 @@ EvaluateModelFeatureImportanceXGBoost <- function(fileModel){
 
   ## Importancia
   # Gain, cover e frequency de cada feature usada nas arvores
-  importancia <- as.data.frame(xgboost::xgb.importance(model = fittedModel))
+  importancia <- xgboost::xgb.importance(model = fittedModel)
 
   ## Conteudo do artefato
-  # Nomes em minusculas, conforme o contrato, e ordem decrescente de gain
-  importancia <- data.frame(
+  # Nomes em minusculas, conforme o contrato
+  importancia <- tibble::tibble(
     feature = importancia$Feature,
     gain = importancia$Gain,
     cover = importancia$Cover,
     frequency = importancia$Frequency
   )
-  # Ordena as features pelo ganho, em ordem decrescente, e renumera as linhas
-  importancia <- importancia[order(-importancia$gain), , drop = FALSE]
-  rownames(importancia) <- NULL
+  # Ordena as features pelo ganho, em ordem decrescente
+  importancia <- dplyr::arrange(importancia, dplyr::desc(gain))
 
   ## Retorno
   # Retorna a importancia das features

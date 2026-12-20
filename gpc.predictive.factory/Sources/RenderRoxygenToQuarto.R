@@ -500,7 +500,7 @@ RenderRoxygenToQuarto <- function(
     # Rodape indicando a origem, para que a pagina nao seja editada a mao
     qmdLines <- c(qmdLines, "---", "",
                   paste0("*Gerado a partir de `", basename(functionFile), "` em ",
-                         format(Sys.Date(), "%d/%m/%Y"),
+                         stringi::stri_datetime_format(Sys.time(), "dd/MM/yyyy"),
                          ". Para alterar, edite o cabeçalho roxygen2 do arquivo",
                          " de origem.*"))
 

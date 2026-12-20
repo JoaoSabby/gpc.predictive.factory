@@ -76,7 +76,7 @@
 #' @importFrom duckdb duckdb_register duckdb_unregister
 #' @importFrom lubridate floor_date
 #' @importFrom stats median
-#' @importFrom stringr str_c
+#' @importFrom glue glue
 #' @importFrom tibble tibble
 #'
 #' @export
@@ -99,11 +99,10 @@ Publish_ML_MODEL_PREDICTION <- function(
   indicador <- c("Verde", "Amarelo", "Vermelho")[nivel]
 
   # Detalhes da predicao em JSON
-  detalhes <- stringr::str_c(
-    '{"TARGET_LEVEL":', nivel,
-    ',"TARGET_INDICATOR_RYG":"', indicador,
-    '","TARGET_MEDIAN_SIM":', round(mediana, 6L), '}'
-  )
+  detalhes <- as.character(glue::glue(
+    '{{"TARGET_LEVEL":{nivel},"TARGET_INDICATOR_RYG":"{indicador}",',
+    '"TARGET_MEDIAN_SIM":{round(mediana, 6L)}}}'
+  ))
 
   ## Montagem dos registros
   # Uma linha por cliente

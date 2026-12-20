@@ -136,7 +136,7 @@ SelectFeatures <- function(
     ")
   )
   # Candidatas numericas: expressao e alias iguais ao nome da coluna
-  candidatas <- data.frame(
+  candidatas <- tibble::tibble(
     nome = estatNumericas$FEATURE,
     origem = estatNumericas$FEATURE,
     categoria = NA_character_,
@@ -166,7 +166,7 @@ SelectFeatures <- function(
     nomeIndicadora <- paste0(estatTexto$FEATURE, "_", gsub("[^A-Za-z0-9]+", "_", estatTexto$CATEGORIA))
     candidatas <- rbind(
       candidatas,
-      data.frame(
+      tibble::tibble(
         nome = nomeIndicadora,
         origem = estatTexto$FEATURE,
         categoria = estatTexto$CATEGORIA,
