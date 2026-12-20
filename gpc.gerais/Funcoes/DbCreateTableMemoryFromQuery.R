@@ -290,6 +290,21 @@ DbCreateTableMemoryFromQuery <- function(
     replacement = "_"
   )
 
+  # Scripts dos nos da auditoria que leem o cursor do INSERT, executados dentro do bloco
+  # PL/SQL logo apos a carga, antes que o cursor saia da V$SQL
+  scriptsCursor <- purrr::map(
+    .x = c(
+      cursor_statistics = "query_cursor_statistics.sql",
+      plan_operations = "query_plan_operations.sql",
+      optimizer_environment = "query_optimizer_environment.sql",
+      execution_plan = "query_execution_plan.sql"
+    ),
+    .f = \(nodeScript) TemplateRender(
+      fileTemplate = nodeScript,
+      tagsTemplate = list(tag_id = tagId, table_name = nomeTabela)
+    )
+  )
+
   # Parametros do template, registrados tambem no no query da auditoria
   tagsTemplate <- list(
     tag_qb_name = "QB_NAME(PF_LINEAGE)",
@@ -303,7 +318,11 @@ DbCreateTableMemoryFromQuery <- function(
     tag_hints = blocoHintsCtas,
     tag_partition_clause = clausulaParticao,
     tag_partition_type = tipoParticao,
-    tag_structure_table = stringr::str_sub(stringr::str_c("S_", nomeTabela), 1L, 128L)
+    tag_structure_table = stringr::str_sub(stringr::str_c("S_", nomeTabela), 1L, 128L),
+    tag_audit_cursor_statistics = scriptsCursor$cursor_statistics,
+    tag_audit_plan_operations = scriptsCursor$plan_operations,
+    tag_audit_optimizer_environment = scriptsCursor$optimizer_environment,
+    tag_audit_execution_plan = scriptsCursor$execution_plan
   )
 
   # Cria e carrega a tabela pelo template PL/SQL

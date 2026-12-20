@@ -24,6 +24,7 @@
 #' | `{{tag_partition_clause}}` | cláusula de particionamento |
 #' | `{{tag_partition_type}}` | tipo de particionamento esperado, como em `USER_PART_TABLES` (`RANGE-HASH`, `RANGE-NONE`, `HASH-NONE` ou `NONE`) |
 #' | `{{tag_structure_table}}` | tabela auxiliar vazia (`S_` + nome da tabela) usada no teste de estrutura |
+#' | `{{tag_audit_cursor_statistics}}`, `{{tag_audit_plan_operations}}`, `{{tag_audit_optimizer_environment}}`, `{{tag_audit_execution_plan}}` | scripts de auditoria renderizados dos nós que leem o cursor do `INSERT` |
 #'
 #' Etapas:
 #'
@@ -45,6 +46,12 @@
 #'    `INSERT` não contém valores e é o mesmo em qualquer data de referência. O
 #'    `EXECUTE IMMEDIATE` mantém o bind peeking; o `DBMS_SQL` o desliga
 #'    (`OPT_PARAM('_optim_peek_user_binds' 'false')`), o que piora a estimativa de linhas.
+#' 1. Coleta dos nós da auditoria que leem o cursor do `INSERT` em `V$SQL`
+#'    (`cursor_statistics`, `plan_operations`, `optimizer_environment` e
+#'    `execution_plan`), guardados na tabela temporária `PF_AUDIT_SNAPSHOT` (`ON COMMIT
+#'    PRESERVE ROWS`, criada na primeira execução). Por falta de memória no shared pool,
+#'    o cursor pode sair da `V$SQL` antes de `DbAudit()` lê-lo; coletado no mesmo bloco,
+#'    logo após o `INSERT`, ele ainda está lá.
 #' 1. `COMMIT` da carga direta. O `ALTER TABLE ... READ ONLY` é executado por
 #'    `DbCreateTableMemoryFromQuery()` depois da auditoria, pois invalida o cursor do
 #'    `INSERT` e o retira da `V$SQL`.
@@ -83,7 +90,35 @@ DECLARE
   v_tabela_existe   NUMBER;
   v_diferencas      NUMBER;
   v_particionamento VARCHAR2(30);
+  v_snapshot_existe NUMBER;
+
+  -- Executa um script de auditoria e guarda o conteudo na PF_AUDIT_SNAPSHOT
+  PROCEDURE GravarNoAuditoria(p_no VARCHAR2, p_script CLOB) IS
+    v_conteudo CLOB;
+  BEGIN
+    BEGIN
+      EXECUTE IMMEDIATE p_script INTO v_conteudo;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        v_conteudo := NULL;
+    END;
+    EXECUTE IMMEDIATE
+      'INSERT INTO PF_AUDIT_SNAPSHOT (TAG_ID, NODE_NAME, NODE_CONTENT) VALUES (:1, :2, :3)'
+      USING '{{tag_id}}', p_no, v_conteudo;
+  END GravarNoAuditoria;
 BEGIN
+  -- Cria, na primeira execucao do usuario, a tabela temporaria dos nos da auditoria
+  SELECT COUNT(*) INTO v_snapshot_existe FROM USER_TABLES WHERE TABLE_NAME = 'PF_AUDIT_SNAPSHOT';
+  IF v_snapshot_existe = 0 THEN
+    EXECUTE IMMEDIATE q'[
+      CREATE GLOBAL TEMPORARY TABLE PF_AUDIT_SNAPSHOT (
+        TAG_ID       VARCHAR2(128) NOT NULL,
+        NODE_NAME    VARCHAR2(30)  NOT NULL,
+        NODE_CONTENT CLOB
+      ) ON COMMIT PRESERVE ROWS
+    ]';
+  END IF;
+
 
   -- Verifica se a tabela ja existe
   SELECT COUNT(*) INTO v_tabela_existe
@@ -213,6 +248,15 @@ BEGIN
     )
   ]'
   {{tag_bind_using}};
+
+  -- Coleta, no mesmo bloco, os nos da auditoria que leem o cursor do INSERT em V$SQL:
+  -- por falta de memoria no shared pool, o cursor pode sair da V$SQL antes da leitura
+  -- pelo R. O plano (DBMS_XPLAN) vem por ultimo, como em DbAudit()
+  EXECUTE IMMEDIATE 'DELETE FROM PF_AUDIT_SNAPSHOT WHERE TAG_ID = :1' USING '{{tag_id}}';
+  GravarNoAuditoria('cursor_statistics', q'~{{tag_audit_cursor_statistics}}~');
+  GravarNoAuditoria('plan_operations', q'~{{tag_audit_plan_operations}}~');
+  GravarNoAuditoria('optimizer_environment', q'~{{tag_audit_optimizer_environment}}~');
+  GravarNoAuditoria('execution_plan', q'~{{tag_audit_execution_plan}}~');
 
   -- Confirma a carga direta
   -- O READ ONLY fica para DbCreateTableMemoryFromQuery(), depois da auditoria: o ALTER
