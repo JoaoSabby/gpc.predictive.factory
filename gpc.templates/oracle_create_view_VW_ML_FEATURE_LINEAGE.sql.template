@@ -33,7 +33,10 @@
 #' As colunas de `V$SQL`, `V$SQL_PLAN_STATISTICS_ALL`, `USER_TABLES`, `USER_SEGMENTS` e
 #' `V$IM_SEGMENTS` seguem o Oracle 23ai; uma coluna que a versão do banco não tem vem
 #' nula. Valores que não cabem no tipo da coluna também vêm nulos (`NULL ON ERROR`,
-#' padrão do `JSON_TABLE`). Colunas `RAW` são lidas como texto hexadecimal.
+#' padrão do `JSON_TABLE`). Colunas `RAW` são lidas como texto hexadecimal, e as datas
+#' como `TIMESTAMP`, para manter a hora. Os itens de lista são filtrados por uma chave
+#' obrigatória, de modo que um nó nulo (por exemplo, `inmemory_segments` de uma tabela
+#' ainda não populada) não gera linha vazia.
 #'
 #' Para conferir uma lineage, filtre por `ID_ML_FEATURE_GENERATION` e `LINEAGE_NAME`
 #' e, se precisar, por `NODE_NAME`.
@@ -192,7 +195,7 @@ CROSS APPLY JSON_TABLE(
       CS_PROGRAM_LINE#                        NUMBER          PATH '$.cursor_statistics."PROGRAM_LINE#"',
       CS_EXACT_MATCHING_SIGNATURE             NUMBER          PATH '$.cursor_statistics."EXACT_MATCHING_SIGNATURE"',
       CS_FORCE_MATCHING_SIGNATURE             NUMBER          PATH '$.cursor_statistics."FORCE_MATCHING_SIGNATURE"',
-      CS_LAST_ACTIVE_TIME                     DATE            PATH '$.cursor_statistics."LAST_ACTIVE_TIME"',
+      CS_LAST_ACTIVE_TIME                     TIMESTAMP       PATH '$.cursor_statistics."LAST_ACTIVE_TIME"',
       CS_BIND_DATA                            VARCHAR2(4000)  PATH '$.cursor_statistics."BIND_DATA"',
       CS_TYPECHECK_MEM                        NUMBER          PATH '$.cursor_statistics."TYPECHECK_MEM"',
       CS_IO_CELL_OFFLOAD_ELIGIBLE_BYTES       NUMBER          PATH '$.cursor_statistics."IO_CELL_OFFLOAD_ELIGIBLE_BYTES"',
@@ -218,13 +221,13 @@ CROSS APPLY JSON_TABLE(
       CS_RESULT_CACHE                         VARCHAR2(1)     PATH '$.cursor_statistics."RESULT_CACHE"',
       CS_SQL_QUARANTINE                       VARCHAR2(128)   PATH '$.cursor_statistics."SQL_QUARANTINE"',
       CS_AVOIDED_EXECUTIONS                   NUMBER          PATH '$.cursor_statistics."AVOIDED_EXECUTIONS"',
-      CS_HEAP0_LOAD_TIME                      DATE            PATH '$.cursor_statistics."HEAP0_LOAD_TIME"',
-      CS_HEAP6_LOAD_TIME                      DATE            PATH '$.cursor_statistics."HEAP6_LOAD_TIME"',
+      CS_HEAP0_LOAD_TIME                      TIMESTAMP       PATH '$.cursor_statistics."HEAP0_LOAD_TIME"',
+      CS_HEAP6_LOAD_TIME                      TIMESTAMP       PATH '$.cursor_statistics."HEAP6_LOAD_TIME"',
       CS_RESULT_CACHE_EXECUTIONS              NUMBER          PATH '$.cursor_statistics."RESULT_CACHE_EXECUTIONS"',
       CS_RESULT_CACHE_REJECTION_REASON        NUMBER          PATH '$.cursor_statistics."RESULT_CACHE_REJECTION_REASON"',
       TA_OWNER                                VARCHAR2(128)   PATH '$.table_attributes."OWNER"',
-      TA_CREATED                              DATE            PATH '$.table_attributes."CREATED"',
-      TA_LAST_DDL_TIME                        DATE            PATH '$.table_attributes."LAST_DDL_TIME"',
+      TA_CREATED                              TIMESTAMP       PATH '$.table_attributes."CREATED"',
+      TA_LAST_DDL_TIME                        TIMESTAMP       PATH '$.table_attributes."LAST_DDL_TIME"',
       TA_TABLE_NAME                           VARCHAR2(128)   PATH '$.table_attributes."TABLE_NAME"',
       TA_TABLESPACE_NAME                      VARCHAR2(30)    PATH '$.table_attributes."TABLESPACE_NAME"',
       TA_CLUSTER_NAME                         VARCHAR2(128)   PATH '$.table_attributes."CLUSTER_NAME"',
@@ -256,7 +259,7 @@ CROSS APPLY JSON_TABLE(
       TA_CACHE                                VARCHAR2(5)     PATH '$.table_attributes."CACHE"',
       TA_TABLE_LOCK                           VARCHAR2(8)     PATH '$.table_attributes."TABLE_LOCK"',
       TA_SAMPLE_SIZE                          NUMBER          PATH '$.table_attributes."SAMPLE_SIZE"',
-      TA_LAST_ANALYZED                        DATE            PATH '$.table_attributes."LAST_ANALYZED"',
+      TA_LAST_ANALYZED                        TIMESTAMP       PATH '$.table_attributes."LAST_ANALYZED"',
       TA_PARTITIONED                          VARCHAR2(3)     PATH '$.table_attributes."PARTITIONED"',
       TA_IOT_TYPE                             VARCHAR2(12)    PATH '$.table_attributes."IOT_TYPE"',
       TA_TEMPORARY                            VARCHAR2(1)     PATH '$.table_attributes."TEMPORARY"',
@@ -320,7 +323,7 @@ CROSS APPLY JSON_TABLE(
         EP_SEQ                                  FOR ORDINALITY,
         EP_LINE                                 VARCHAR2(4000)  PATH '$'
       ),
-      NESTED PATH '$.plan_operations[*]' COLUMNS (
+      NESTED PATH '$.plan_operations[*]?(exists(@.ID))' COLUMNS (
         PO_SEQ                                  FOR ORDINALITY,
         PO_ADDRESS                              VARCHAR2(16)    PATH '$."ADDRESS"',
         PO_HASH_VALUE                           NUMBER          PATH '$."HASH_VALUE"',
@@ -329,7 +332,7 @@ CROSS APPLY JSON_TABLE(
         PO_FULL_PLAN_HASH_VALUE                 NUMBER          PATH '$."FULL_PLAN_HASH_VALUE"',
         PO_CHILD_ADDRESS                        VARCHAR2(16)    PATH '$."CHILD_ADDRESS"',
         PO_CHILD_NUMBER                         NUMBER          PATH '$."CHILD_NUMBER"',
-        PO_TIMESTAMP                            DATE            PATH '$."TIMESTAMP"',
+        PO_TIMESTAMP                            TIMESTAMP       PATH '$."TIMESTAMP"',
         PO_OPERATION                            VARCHAR2(30)    PATH '$."OPERATION"',
         PO_OPTIONS                              VARCHAR2(30)    PATH '$."OPTIONS"',
         PO_OBJECT_NODE                          VARCHAR2(40)    PATH '$."OBJECT_NODE"',
@@ -394,13 +397,13 @@ CROSS APPLY JSON_TABLE(
         PO_CON_ID                               NUMBER          PATH '$."CON_ID"',
         PO_CON_DBID                             NUMBER          PATH '$."CON_DBID"'
       ),
-      NESTED PATH '$.optimizer_environment[*]' COLUMNS (
+      NESTED PATH '$.optimizer_environment[*]?(exists(@.NAME))' COLUMNS (
         OE_SEQ                                  FOR ORDINALITY,
         OE_NAME                                 VARCHAR2(128)   PATH '$."NAME"',
         OE_VALUE                                VARCHAR2(4000)  PATH '$."VALUE"',
         OE_ISDEFAULT                            VARCHAR2(3)     PATH '$."ISDEFAULT"'
       ),
-      NESTED PATH '$.table_columns[*]' COLUMNS (
+      NESTED PATH '$.table_columns[*]?(exists(@.COLUMN_ID))' COLUMNS (
         TC_SEQ                                  FOR ORDINALITY,
         TC_COLUMN_ID                            NUMBER          PATH '$."COLUMN_ID"',
         TC_COLUMN_NAME                          VARCHAR2(128)   PATH '$."COLUMN_NAME"',
@@ -411,7 +414,7 @@ CROSS APPLY JSON_TABLE(
         TC_DATA_SCALE                           NUMBER          PATH '$."DATA_SCALE"',
         TC_NULLABLE                             VARCHAR2(1)     PATH '$."NULLABLE"'
       ),
-      NESTED PATH '$.table_segments[*]' COLUMNS (
+      NESTED PATH '$.table_segments[*]?(exists(@.SEGMENT_NAME))' COLUMNS (
         TS_SEQ                                  FOR ORDINALITY,
         TS_SEGMENT_NAME                         VARCHAR2(128)   PATH '$."SEGMENT_NAME"',
         TS_PARTITION_NAME                       VARCHAR2(128)   PATH '$."PARTITION_NAME"',
@@ -441,7 +444,7 @@ CROSS APPLY JSON_TABLE(
         TS_INMEMORY_COMPRESSION                 VARCHAR2(17)    PATH '$."INMEMORY_COMPRESSION"',
         TS_CELLMEMORY                           VARCHAR2(24)    PATH '$."CELLMEMORY"'
       ),
-      NESTED PATH '$.inmemory_segments[*]' COLUMNS (
+      NESTED PATH '$.inmemory_segments[*]?(exists(@.SEGMENT_NAME))' COLUMNS (
         IM_SEQ                                  FOR ORDINALITY,
         IM_OWNER                                VARCHAR2(128)   PATH '$."OWNER"',
         IM_SEGMENT_NAME                         VARCHAR2(128)   PATH '$."SEGMENT_NAME"',
