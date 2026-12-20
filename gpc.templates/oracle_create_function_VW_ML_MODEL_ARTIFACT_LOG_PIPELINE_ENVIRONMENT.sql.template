@@ -104,7 +104,6 @@ CROSS APPLY JSON_TABLE(
         PACKAGE_IS_BASE                         VARCHAR2(5)     PATH '$.is_base',
         PACKAGE_DATE                            VARCHAR2(4000)  PATH '$.date',
         PACKAGE_SOURCE                          VARCHAR2(4000)  PATH '$.source',
-        PACKAGE_MD5OK                           VARCHAR2(5)     PATH '$.md5ok',
         PACKAGE_LIBRARY                         VARCHAR2(4000)  PATH '$.library'
       ),
       NESTED PATH '$.Server[*]' COLUMNS (

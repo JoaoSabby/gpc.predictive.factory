@@ -26,9 +26,10 @@
 #' | `EVALUATE_MODEL_FEATURE_IMPORTANCE_XGBOOST` | feature |
 #' | `SELECT_FEATURES_FILTER` | feature numérica mantida e feature removida (`NODE_NAME`) |
 #'
-#' O nome do artefato compõe o nome da macro no texto SQL, por isso só os nove nomes da
-#' tabela são aceitos. O modelo é identificado pela chave natural do registro: target,
-#' horizonte de predição e geração de features do treino. A data vai como texto
+#' O nome do artefato compõe o nome da macro no texto SQL, por isso ele só é aceito com
+#' letras maiúsculas, dígitos e sublinhado e quando a macro existe em `USER_OBJECTS`. O
+#' modelo é identificado pela chave natural do registro: target, horizonte de predição e
+#' geração de features do treino. A data vai como texto
 #' `AAAA-MM-DD` e é convertida no SQL por `TO_DATE`, ainda como bind variable.
 #'
 #' @section Funções Chamadas:
@@ -43,7 +44,7 @@
 #'   "DbQuery_VW_ML_MODEL_ARTIFACT_fluxo")`
 #'
 #' @param artifactObject Vetor de caracteres de comprimento 1 com o `ARTIFACT_OBJECT`,
-#'   um dos nove artefatos JSON da tabela acima.
+#'   um dos artefatos JSON da tabela acima.
 #' @param targetModel Vetor de caracteres de comprimento 1 com o target do modelo.
 #' @param predictionHorizon Inteiro de comprimento 1 com o horizonte de predição.
 #' @param dataReferencia `Date` de comprimento 1 com a data da geração de treino.
@@ -81,30 +82,32 @@ DbQuery_VW_ML_MODEL_ARTIFACT <- function(artifactObject, targetModel, prediction
   dataReferencia, landmarkWindow, summaryWindow){
 
   ## Validacao
-  # Artefatos JSON do modelo com macro de tabela
-  artefatosJson <- c(
-    "LOG_PIPELINE_ENVIRONMENT", "LOG_PIPELINE_MANIFEST", "LOG_PIPELINE_METADATA",
-    "LOG_PIPELINE_PROGRESS", "LOG_NODE_RUN_TELEMETRY", "TUNE_MODEL_XGBOOST_BINARY_LOGISTIC",
-    "EVALUATE_MODEL_PERFORMANCE_BINARY", "EVALUATE_MODEL_FEATURE_IMPORTANCE_XGBOOST",
-    "SELECT_FEATURES_FILTER"
-  )
-
   # Cada filtro deve ter um unico valor
   filtros <- list(targetModel, predictionHorizon, dataReferencia, landmarkWindow,
     summaryWindow)
   isFiltroUnico <- all(lengths(filtros) == 1L) && !anyNA(unlist(filtros))
-
-  # O artefato deve ser um dos que tem macro, pois o nome entra no texto SQL
-  isArtefatoValido <- rlang::is_string(artifactObject) && artifactObject %in% artefatosJson
 
   # Interrompe quando algum filtro nao tem valor unico
   if(!isFiltroUnico){
     cli::cli_abort("Os filtros da DbQuery_VW_ML_MODEL_ARTIFACT devem ter valor único, sem NA.")
   }
 
+  # O nome entra no texto SQL: so letras maiusculas, digitos e sublinhado
+  isNomeValido <- rlang::is_string(artifactObject) && grepl("^[A-Z0-9_]+$", artifactObject)
+
+  # A macro do artefato existe no banco, consultada com bind variable
+  isMacroCriada <- isNomeValido && nrow(DBI::dbGetQuery(
+    conn = ConexaoDB(),
+    statement = paste(
+      "SELECT 1 FROM USER_OBJECTS",
+      "WHERE OBJECT_TYPE = 'FUNCTION' AND OBJECT_NAME = :1"
+    ),
+    data = tibble::tibble(nomeMacro = paste0("VW_ML_MODEL_ARTIFACT_", artifactObject))
+  )) == 1L
+
   # Interrompe quando o artefato nao tem macro
-  if(!isArtefatoValido){
-    cli::cli_abort("artifactObject deve ser um dos artefatos JSON do modelo com macro.")
+  if(!isMacroCriada){
+    cli::cli_abort("O artefato {artifactObject} não tem macro VW_ML_MODEL_ARTIFACT no banco.")
   }
 
   ## Consulta

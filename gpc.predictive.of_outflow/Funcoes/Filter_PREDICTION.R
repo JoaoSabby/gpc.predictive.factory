@@ -61,14 +61,15 @@ Filter_PREDICTION <- function(predictionScores, table_TARGET, dataTargetLimit){
 
   ## Clientes que ja consentiram
   # Primeiro consentimento ate o fim do mes de referencia
-  # A data vai como bind variable (:1), sem literal no texto do SQL
+  # A data vai como bind variable (:1), em texto convertido por TO_DATE: um Date ou
+  # POSIXct ligado pelo ROracle sofre o deslocamento do fuso da sessao
   clientesConvertidos <- DBI::dbGetQuery(
     conn = ConexaoDB(),
     statement = stringr::str_c(
       "SELECT SEQUENCIA_CLIENTE FROM OF_HIST_PRIMEIRO_CONSENT_OUTFLOW ",
-      "WHERE PRIMEIRO_CONSENT_OUTFLOW <= :1"
+      "WHERE PRIMEIRO_CONSENT_OUTFLOW <= TO_DATE(:1, 'YYYY-MM-DD')"
     ),
-    data = tibble::tibble(dataTargetLimit = as.Date(dataTargetLimit))
+    data = tibble::tibble(dataTargetLimit = as.character(as.Date(dataTargetLimit)))
   )$SEQUENCIA_CLIENTE
 
   ## Predicoes restantes
