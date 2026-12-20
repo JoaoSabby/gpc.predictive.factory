@@ -133,9 +133,17 @@ InsertModelArtifact <- function(
   colunaConteudo <- paste0("CONTENT_", tipoArtefato$ARTIFACT_STORAGE[1L])
 
   # Texto vai para CONTENT_TEXT (VARCHAR) decodificado de UTF-8; os demais, em bytes
+  isTexto <- colunaConteudo == "CONTENT_TEXT"
   expressaoConteudo <- "CONTENT"
-  if(colunaConteudo == "CONTENT_TEXT"){
+  if(isTexto){
     expressaoConteudo <- "decode(CONTENT)"
+  }
+
+  # Texto so e gravado se for UTF-8 valido e sem caractere nulo, para o CLOB do Oracle
+  # devolver os mesmos bytes (e o mesmo CONTENT_HASH256)
+  isTextoValido <- stringi::stri_enc_isutf8(bytes) && !any(bytes == as.raw(0L))
+  if(isTexto && !isTextoValido){
+    cli::cli_abort("O artefato {artifactObject} não é texto UTF-8 válido sem caractere nulo e não pode ir para CONTENT_TEXT.")
   }
 
   ## Gravacao
