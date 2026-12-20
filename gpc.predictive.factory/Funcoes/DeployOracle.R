@@ -65,7 +65,10 @@
 #'
 #' @section Efeitos Colaterais:
 #' - insere linhas nas tabelas `ML_*` do Oracle Database, pelo catálogo `ora` ou, nas
-#'   tabelas com `BLOB`, pelo `ROracle`.
+#'   tabelas com `BLOB`, pelo `ROracle`;
+#' - recria a view `VW_ML_FEATURE_LINEAGE`
+#'   (`oracle_create_view_VW_ML_FEATURE_LINEAGE.sql.template`), que abre em colunas o
+#'   JSON de `ML_FEATURE_LINEAGE`.
 #'
 #' @param origem Catálogo de origem das linhas: `"im"` (padrão) ou `"dk"`.
 #' @param modelRegistry Inteiro com o identificador definitivo do modelo, que restringe
@@ -237,6 +240,13 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
       )
       any(copiado)
     }
+  )
+
+  ## View das lineages
+  # Recria a VW_ML_FEATURE_LINEAGE, que abre em colunas o JSON de ML_FEATURE_LINEAGE
+  DbExecuteTemplate(
+    fileTemplate = "oracle_create_view_VW_ML_FEATURE_LINEAGE.sql",
+    tagsTemplate = list(tag_view_name = "VW_ML_FEATURE_LINEAGE")
   )
 
   ## Retorno
