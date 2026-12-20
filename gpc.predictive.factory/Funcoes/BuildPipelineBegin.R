@@ -28,7 +28,7 @@
 #' +-----------------+------------------------------------------------------------------+
 #'
 #' A lista do comando contém: `Username`, `PPID`, `PID`, `Inicio`, `UsedRAM`,
-#' `Threads_limit` (opção `predy_threads_limit`), `Environment`, `Server` (tabela de
+#' `Threads_limit` (opção `predy_threads_limit`), `Server` (tabela de
 #' campos
 #' e valores da saída de `lscpu`), `PlatformInfo`, `ExternalInfo` e `SessionInfo`.
 #'
@@ -69,7 +69,7 @@
 #' }
 #'
 #' @importFrom lobstr mem_used
-#' @importFrom ps ps_environ ps_pid ps_ppid ps_username
+#' @importFrom ps ps_pid ps_ppid ps_username
 #' @importFrom sessioninfo external_info platform_info session_info
 #' @importFrom targets tar_cue tar_target
 #' @importFrom tibble tibble
@@ -90,7 +90,6 @@ BuildPipelineBegin <- function(){
         Inicio = Sys.time(),
         UsedRAM = lobstr::mem_used(),
         Threads_limit = GetOption("predy_threads_limit"),
-        Environment = ps::ps_environ(),
         # Cada linha do lscpu tem a forma "Campo: Valor"
         Server = local({
           linhasLscpu <- system("lscpu", intern = TRUE)

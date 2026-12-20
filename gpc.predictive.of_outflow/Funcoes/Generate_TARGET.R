@@ -20,7 +20,10 @@
 #' @details
 #' 1. atualiza o histórico do primeiro consentimento de saída até `dataReferencia`, por
 #'     meio de `Update_OF_HIST_PRIMEIRO_CONSENT_OUTFLOW()`;
-#' 1. une os clientes válidos de treino aos clientes com `PRIMEIRO_CONSENT_OUTFLOW` entre
+#' 1. exclui os clientes válidos de treino com `PRIMEIRO_CONSENT_OUTFLOW` anterior a
+#'     `dataTargetStart`: o primeiro consentimento não se repete, e esses clientes não
+#'     podem mais ser positivos;
+#' 1. une os clientes válidos restantes aos clientes com `PRIMEIRO_CONSENT_OUTFLOW` entre
 #'     `dataTargetStart` e `dataTargetLimit`;
 #' 1. atribui `TARGET = 1` a esses clientes e `0` aos demais;
 #' 1. registra em `EVENT_DATE` o primeiro mês do evento na janela, para os positivos, e a
@@ -107,8 +110,16 @@ Generate_TARGET <- function(
   literalDataReferencia <- str_c("DATE '", format(as.Date(dataReferencia), "%Y-%m-%d"), "'")
 
   ## Montagem do target
-  # Primeiro mes do evento na janela do target para os positivos
+  # Exclui quem consentiu antes da janela: o primeiro consentimento nao se repete
   Db(tabelaClientesValidosTreino) |>
+    anti_join(
+      Db("OF_HIST_PRIMEIRO_CONSENT_OUTFLOW") |>
+        filter(
+          (PRIMEIRO_CONSENT_OUTFLOW < dataTargetStart)
+        ),
+      by = "SEQUENCIA_CLIENTE"
+    ) |>
+    # Primeiro mes do evento na janela do target para os positivos
     left_join(
       Db("OF_HIST_PRIMEIRO_CONSENT_OUTFLOW") |>
         filter(
