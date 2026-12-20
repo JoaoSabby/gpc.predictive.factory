@@ -126,7 +126,6 @@ InsertModelArtifact <- function(
     nodeName = nodeName,
     contentBytes = bytes,
     artifactContract = jsonlite::fromJSON(tipoArtefato$ARTIFACT_CONTRACT[1L], simplifyVector = FALSE),
-    modelRegistry = modelRegistry,
     pacotes = pacotes,
     durationSeconds = durationSeconds
   )

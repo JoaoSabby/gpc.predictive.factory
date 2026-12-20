@@ -954,9 +954,10 @@ RunPipeline(
 | `summaryWindow` | `6L` | [Summary window]{.gl key="summary window"}, em meses |
 | `landmarkWindow` | `36L` | [Landmark window]{.gl key="landmark window"}, em meses |
 
-O nome do target pode variar dentro da mesma learning task, para recortes do evento (por
-exemplo, `OF_INFLOW_AUTHORISED` e `OF_INFLOW_ALL`). Uma segunda chamada com os mesmos
-parâmetros não reprocessa o modelo: a existência do registro no Oracle ou no DuckDB
+O evento do target é definido pela `Generate_TARGET()` da learning task, e não pelo nome
+passado em `targetModel`: outro nome na mesma learning task treina o mesmo target com outro
+registro. Um recorte diferente do evento pede uma learning task própria. Uma segunda
+chamada com os mesmos parâmetros não reprocessa o modelo: a existência do registro no Oracle ou no DuckDB
 nativo interrompe a execução antes da geração dos dados, depois de completar um deploy
 pendente. Se a execução for interrompida dentro do grafo, uma
 nova chamada retoma o pipeline: o `targets` executa apenas os nodes que não terminaram ou
