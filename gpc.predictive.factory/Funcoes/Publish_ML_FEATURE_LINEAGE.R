@@ -14,9 +14,13 @@
 #' `r lifecycle::badge("homologado")`
 #'
 #' Grava em `im.ML_FEATURE_LINEAGE` o registro de uma lineage da geração de
-#' features: o contrato da execução (`LINEAGE_CONTRACT`) e a auditoria de cada CTAS
+#' features: o contrato da execução (`LINEAGE_CONTRACT`), a auditoria de cada CTAS
 #' executado no Oracle Database (`LINEAGE_CONTENT`), no formato do artefato
-#' `GENERATE_FEATURE_LINEAGE`.
+#' `GENERATE_FEATURE_LINEAGE`, e o SQL de cada CTAS (`LINEAGE_QUERY`).
+#'
+#' O SQL fica em coluna própria, com as bind variables no lugar das datas: o texto é o
+#' mesmo em todos os meses, e o `DEDUPLICATE` do LOB guarda uma única cópia. A
+#' auditoria, que muda a cada carga, guarda o `query_sha256` de cada SQL.
 #'
 #' @details
 #' Cada chamada de `DbCreateTableMemoryFromQuery()` devolve o documento de auditoria
@@ -125,6 +129,11 @@ Publish_ML_FEATURE_LINEAGE <- function(
     paste(vapply(lineageSteps, as.character, character(1L)), collapse = ","),
     "]}"
   )
+  # SQL de cada CTAS, na ordem de execucao, devolvido por DbCreateTableMemoryFromQuery()
+  queryLineage <- paste(
+    vapply(lineageSteps, \(etapa) attr(etapa, "lineage_query"), character(1L)),
+    collapse = "\n\n"
+  )
   # Contrato no formato do evento de execucao do OpenLineage
   contratoLineage <- jsonlite::toJSON(
     x = list(
@@ -156,12 +165,14 @@ Publish_ML_FEATURE_LINEAGE <- function(
     conn = DuckdbConnection(),
     statement = DuckdbBindParams("
       INSERT INTO im.ML_FEATURE_LINEAGE
-        (ID_ML_FEATURE_GENERATION, LINEAGE_NAME, DATA_REFERENCIA, LINEAGE_CONTRACT, LINEAGE_CONTENT)
-      VALUES (?, ?, ?, ?, ?)
+        (ID_ML_FEATURE_GENERATION, LINEAGE_NAME, DATA_REFERENCIA, LINEAGE_CONTRACT, LINEAGE_CONTENT,
+         LINEAGE_QUERY)
+      VALUES (?, ?, ?, ?, ?, ?)
     ", list(
       as.integer(idGeracao[1L]), lineageName, dataGeracao,
       blob::as_blob(list(charToRaw(enc2utf8(as.character(contratoLineage))))),
-      blob::as_blob(list(charToRaw(enc2utf8(conteudoLineage))))
+      blob::as_blob(list(charToRaw(enc2utf8(conteudoLineage)))),
+      enc2utf8(queryLineage)
     ))
   )
 

@@ -48,7 +48,7 @@
 #' | `tag_id` | valor de `tagId` |
 #' | `collected_at` | instante do fim da coleta, em RFC 3339 (fuso `-03:00`) |
 #' | `sql_id`, `child_number` | copiados do nó `cursor_statistics` |
-#' | `query` | texto renderizado, SHA-256 e parâmetros do template, quando informado |
+#' | `query` | SHA-256 do SQL renderizado e parâmetros do template, quando informado |
 #' | `node_scripts` | `sql_script` e `sql_sha256` de cada nó |
 #' | um nó por script | conteúdo JSON devolvido pelo Oracle |
 #'
@@ -89,8 +89,8 @@
 #'   dígitos e `_`.
 #' @param nomeTabela Vetor de caracteres de comprimento 1 com o nome da tabela
 #'   criada pelo CTAS, em maiúsculas.
-#' @param query Lista opcional com `query_text`, `query_sha256` e
-#'   `template_parameters`, gravada no nó `query` (padrão: `NULL`, sem o nó).
+#' @param query Lista opcional com `query_sha256` e `template_parameters`, gravada no
+#'   nó `query` (padrão: `NULL`, sem o nó).
 #'
 #' @returns Objeto da classe `json` (`jsonlite`), com o documento de auditoria
 #'   formatado com indentação. Valores ausentes e nulos são gravados como `null`,

@@ -205,7 +205,8 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
                 # elemento nulo; a coluna omitida recebe NULL no Oracle
                 presente <- vapply(registro, \(valor) !(is.list(valor) && is.null(valor[[1L]])), logical(1L))
                 registro <- registro[, presente, drop = FALSE]
-                # BLOB como lista de raw com o tipo do ROracle; integer64 como numerico
+                # BLOB como lista de raw com o tipo do ROracle; integer64 como numerico;
+                # texto longo como CLOB
                 registro[] <- lapply(registro, \(valor){
                   if(is.list(valor)){
                     valor <- unclass(valor)
@@ -213,6 +214,12 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
                     return(valor)
                   }
                   if(inherits(valor, "integer64")) return(as.numeric(valor))
+                  # Texto acima do limite do VARCHAR2 vai como CLOB (LINEAGE_QUERY)
+                  textoLongo <- is.character(valor) &&
+                    any(nchar(valor, type = "bytes") > 4000L, na.rm = TRUE)
+                  if(textoLongo){
+                    attr(valor, "ora.type") <- "clob"
+                  }
                   valor
                 })
                 DBI::dbExecute(

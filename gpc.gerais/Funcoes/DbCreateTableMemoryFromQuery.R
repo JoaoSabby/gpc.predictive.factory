@@ -108,7 +108,9 @@
 #'
 #' @returns Retorna invisivelmente um objeto da classe `json` (`jsonlite`) com a
 #'   auditoria da carga, no formato de um item de `steps` do contrato
-#'   `GENERATE_FEATURE_LINEAGE`.
+#'   `GENERATE_FEATURE_LINEAGE`. O atributo `lineage_query` traz o SQL da carga, com as
+#'   bind variables e precedido do nome da tabela, gravado por
+#'   `Publish_ML_FEATURE_LINEAGE()` em `LINEAGE_QUERY`.
 #'
 #' @examples
 #' \dontrun{
@@ -296,13 +298,13 @@ DbCreateTableMemoryFromQuery <- function(
   )
 
   # Coleta a auditoria da carga
-  # O no query registra o SQL renderizado no R, seu resumo SHA-256 e os
-  # parametros do template, inclusive as variaveis do bloco PL/SQL
+  # O no query registra o resumo SHA-256 do SQL renderizado no R e os parametros do
+  # template, inclusive as variaveis do bloco PL/SQL. O texto do SQL fica fora da
+  # auditoria, que muda a cada carga, para ser gravado em coluna propria e deduplicado
   resultLineage <- DbAudit(
     tagId = tagId,
     nomeTabela = nomeTabela,
     query = list(
-      query_text = queryConteudo,
       query_sha256 = digest::digest(enc2utf8(queryConteudo), algo = "sha256", serialize = FALSE),
       template_parameters = list(
         table_name = as.character(nomeTabela),
@@ -312,6 +314,12 @@ DbCreateTableMemoryFromQuery <- function(
         bind_variables = bindVariablesDeclare
       )
     )
+  )
+
+  # SQL da carga, com as bind variables, precedido do nome da tabela
+  # Publish_ML_FEATURE_LINEAGE() o grava em LINEAGE_QUERY
+  attr(resultLineage, "lineage_query") <- as.character(
+    glue::glue("-- {nomeTabela}\n{queryConteudo};")
   )
 
   # Torna a tabela somente leitura depois da auditoria

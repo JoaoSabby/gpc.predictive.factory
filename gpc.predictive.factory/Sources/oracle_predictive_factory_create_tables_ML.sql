@@ -2370,7 +2370,7 @@ BEGIN
   "$schema": "urn:predictive-factory:schemas:artifact-contract:compound:v2",
   "$id": "urn:predictive-factory:schemas:artifact-contract:generate-feature-lineage:v2",
   "title": "generate_feature_lineage_contract",
-  "description": "Contrato de artefato da lineage de features gerada pelas funções GenerateFeatureLineage_*: lista ordenada de etapas (steps), uma por CTAS executado por DbCreateTableMemoryFromQuery(), com a query renderizada, os parâmetros do template PL/SQL, o diagnóstico de execução no Oracle Database (plano, estatísticas do cursor, operações, ambiente do otimizador) e a descrição da tabela criada (atributos, colunas, segmentos e população In-Memory), persistida em ML_FEATURE_LINEAGE.LINEAGE_CONTENT (BLOB JSON).",
+  "description": "Contrato de artefato da lineage de features gerada pelas funções GenerateFeatureLineage_*: lista ordenada de etapas (steps), uma por CTAS executado por DbCreateTableMemoryFromQuery(), com o resumo SHA-256 da query renderizada (texto em ML_FEATURE_LINEAGE.LINEAGE_QUERY), os parâmetros do template PL/SQL, o diagnóstico de execução no Oracle Database (plano, estatísticas do cursor, operações, ambiente do otimizador) e a descrição da tabela criada (atributos, colunas, segmentos e população In-Memory), persistida em ML_FEATURE_LINEAGE.LINEAGE_CONTENT (BLOB JSON).",
   "charset_and_language": {
     "encoding": "UTF-8",
     "document_language": "pt_BR",
@@ -2557,22 +2557,16 @@ BEGIN
               "minimum": 0
             },
             "query": {
-              "description": "Query geradora das features e parâmetros usados na renderização do template PL/SQL.",
+              "description": "Resumo SHA-256 da query geradora das features, cujo texto fica em ML_FEATURE_LINEAGE.LINEAGE_QUERY, e parâmetros usados na renderização do template PL/SQL.",
               "type": "object",
               "required": [
-                "query_text",
                 "query_sha256",
                 "template_parameters"
               ],
               "additionalProperties": false,
               "properties": {
-                "query_text": {
-                  "description": "SQL renderizado no R (conteúdo de {{tag_query_content}}), idêntico entre meses porque as datas entram como variáveis do bloco PL/SQL.",
-                  "type": "string",
-                  "minLength": 1
-                },
                 "query_sha256": {
-                  "description": "Resumo SHA-256 de query_text.",
+                  "description": "Resumo SHA-256 do SQL renderizado no R (conteúdo de {{tag_query_content}}), gravado em LINEAGE_QUERY e idêntico entre meses porque as datas entram como bind variables.",
                   "type": "string",
                   "pattern": "^[a-f0-9]{64}$"
                 },
@@ -3409,6 +3403,10 @@ ALTER TABLE ML_FEATURE_GENERATION ADD (
 #' 1. Cria as restrições de formato do nome e de JSON em `LINEAGE_CONTRACT` e em
 #'     `LINEAGE_CONTENT`, que guarda as etapas (`steps`) de auditoria dos CTAS da lineage.
 #'
+#' `LINEAGE_QUERY` (CLOB) guarda o SQL de cada CTAS, com as bind variables no lugar das
+#' datas. O texto é o mesmo em todos os meses e o `DEDUPLICATE` guarda uma única cópia;
+#' por isso ele fica fora de `LINEAGE_CONTENT`, cuja auditoria muda a cada carga.
+#'
 #' Dependências: `ML_FEATURE_GENERATION`.
 #'
 #' Convenções do projeto:
@@ -3441,6 +3439,7 @@ CREATE TABLE ML_FEATURE_LINEAGE (
   DATA_REFERENCIA               DATE NOT NULL,
   LINEAGE_CONTRACT              BLOB NOT NULL,
   LINEAGE_CONTENT               BLOB NOT NULL,
+  LINEAGE_QUERY                 CLOB NOT NULL,
   CONSTRAINT PK_ML_FEATURE_LINEAGE PRIMARY KEY (
     ID_ML_FEATURE_GENERATION, LINEAGE_NAME
   )
@@ -3474,6 +3473,16 @@ LOB (LINEAGE_CONTRACT) STORE AS SECUREFILE LOB_ML_FEATURE_LINEAGE_CONTRACT (
   LOGGING
 )
 LOB (LINEAGE_CONTENT) STORE AS SECUREFILE LOB_ML_FEATURE_LINEAGE_CONTENT (
+  TABLESPACE BDQ_001_DUUD
+  DISABLE STORAGE IN ROW
+  RETENTION AUTO
+  DEDUPLICATE
+  COMPRESS HIGH
+  DECRYPT
+  NOCACHE
+  LOGGING
+)
+LOB (LINEAGE_QUERY) STORE AS SECUREFILE LOB_ML_FEATURE_LINEAGE_QUERY (
   TABLESPACE BDQ_001_DUUD
   DISABLE STORAGE IN ROW
   RETENTION AUTO
