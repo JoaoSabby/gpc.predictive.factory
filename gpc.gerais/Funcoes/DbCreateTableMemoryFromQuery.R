@@ -45,6 +45,8 @@
 #'     carrega por `INSERT /*+ APPEND */ ... USING`, com as bind variables.
 #' 1. Coleta a auditoria por `DbAudit()`, que inclui o nó `query` com o texto
 #'     renderizado, o resumo SHA-256 e os parâmetros do template.
+#' 1. Torna a tabela somente leitura (`ALTER TABLE ... READ ONLY`), depois da
+#'     auditoria, pois o `ALTER` invalida o cursor do `INSERT`.
 #' 1. Opcionalmente, coleta estatísticas e remove as tabelas temporárias
 #'     `IM_TMP*`.
 #'
@@ -132,6 +134,7 @@
 #' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/vldbg/partition-wise-operations.html}
 #'
 #' @importFrom cli cli_progress_done cli_progress_step col_black
+#' @importFrom DBI dbExecute
 #' @importFrom dbplyr sql_render
 #' @importFrom digest digest
 #' @importFrom glue glue
@@ -307,6 +310,15 @@ DbCreateTableMemoryFromQuery <- function(
         bind_variables = bindVariablesDeclare
       )
     )
+  )
+
+  # Torna a tabela somente leitura depois da auditoria
+  # O ALTER TABLE invalida o cursor do INSERT e o retira da V$SQL; por isso vem depois
+  # da leitura do cursor. Antes da carga, as particoes de intervalo herdariam o READ
+  # ONLY e a propria carga falharia (ORA-14466)
+  DBI::dbExecute(
+    conn = ConexaoDB(),
+    statement = stringr::str_c("ALTER TABLE ", nomeTabela, " READ ONLY")
   )
 
   # Coleta estatisticas da tabela, quando solicitado

@@ -34,7 +34,9 @@
 #'    `INSERT` não contém valores e é o mesmo em qualquer data de referência. O
 #'    `EXECUTE IMMEDIATE` mantém o bind peeking; o `DBMS_SQL` o desliga
 #'    (`OPT_PARAM('_optim_peek_user_binds' 'false')`), o que piora a estimativa de linhas.
-#' 1. `COMMIT` da carga direta e `ALTER TABLE ... READ ONLY`.
+#' 1. `COMMIT` da carga direta. O `ALTER TABLE ... READ ONLY` é executado por
+#'    `DbCreateTableMemoryFromQuery()` depois da auditoria, pois invalida o cursor do
+#'    `INSERT` e o retira da `V$SQL`.
 #'
 #' A tabela é criada sem log (`NOLOGGING`) e com `INMEMORY MEMCOMPRESS FOR QUERY LOW
 #' PRIORITY NONE`, populada no primeiro acesso. A remoção e a criação da tabela invalidam
@@ -126,10 +128,9 @@ BEGIN
   ]'
   {{tag_bind_using}};
 
-  -- Confirma a carga direta antes de alterar a tabela
+  -- Confirma a carga direta
+  -- O READ ONLY fica para DbCreateTableMemoryFromQuery(), depois da auditoria: o ALTER
+  -- TABLE invalida o cursor do INSERT, que sairia da V$SQL antes da leitura
   COMMIT;
 
-  -- Torna a tabela somente leitura apos a carga: as particoes de intervalo sao criadas
-  -- durante a carga e herdariam o READ ONLY, impedindo a propria carga (ORA-14466)
-  EXECUTE IMMEDIATE 'ALTER TABLE {{tag_table_name}} READ ONLY';
 END;

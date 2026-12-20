@@ -75,7 +75,8 @@ walk(
   }
 )
 
-# Cursor do INSERT da carga em V$SQL, localizado pela tag do comentario PF_LINEAGE
+# Leitura do cursor do INSERT da carga em V$SQL, pela tag do comentario PF_LINEAGE
+# Feita dentro do DbAudit, antes do ALTER TABLE READ ONLY, que retira o cursor da V$SQL
 LerCursorCarga <- function(tagId){
   cursorCarga <- dbGetQuery(
     conn = ConexaoTeste(),
@@ -85,8 +86,37 @@ LerCursorCarga <- function(tagId){
       "ORDER BY last_active_time DESC FETCH FIRST 1 ROW ONLY"
     )
   )
-  return(cursorCarga)
+  # Valores das bind variables capturados pelo Oracle no parse do INSERT
+  bindsCapturados <- dbGetQuery(
+    conn = ConexaoTeste(),
+    statement = str_c(
+      "SELECT name, position, datatype_string, value_string FROM v$sql_bind_capture ",
+      "WHERE sql_id = '", cursorCarga$SQL_ID[1L], "' AND child_number = ",
+      cursorCarga$CHILD_NUMBER[1L], " ORDER BY position"
+    )
+  )
+  # Bind peeking desligado no cursor (_optim_peek_user_binds = false)
+  peekDesligado <- dbGetQuery(
+    conn = ConexaoTeste(),
+    statement = str_c(
+      "SELECT COUNT(*) AS N FROM v$sql_optimizer_env WHERE sql_id = '",
+      cursorCarga$SQL_ID[1L], "' AND child_number = ", cursorCarga$CHILD_NUMBER[1L],
+      " AND name = '_optim_peek_user_binds' AND LOWER(value) = 'false'"
+    )
+  )$N
+  leitura <- list(cursor = cursorCarga, binds = bindsCapturados, peek = peekDesligado)
+  return(leitura)
 }
+
+# Auditoria real, com a leitura do cursor guardada para as conferencias do teste
+DbAuditRepositorio <- DbAudit
+DbAudit <- function(tagId, nomeTabela, query = NULL){
+  options(pf_test_leitura = LerCursorCarga(tagId))
+  auditoria <- DbAuditRepositorio(tagId = tagId, nomeTabela = nomeTabela, query = query)
+  options(pf_test_auditoria = auditoria)
+  return(auditoria)
+}
+
 
 # Historico gravado pelo proprio teste nos testes do Generate_TARGET
 Update_OF_HIST_PRIMEIRO_CONSENT_INFLOW <- function(dataReferencia) invisible(TRUE)
@@ -180,7 +210,8 @@ walk(
 
       # SQL executado no Oracle: placeholders e nenhuma data no texto do INSERT
       tagId <- str_c("GPC_PREDICTIVE_", str_to_upper(learningTask), "_", nomeTabela)
-      cursorCarga <- LerCursorCarga(tagId)
+      leitura <- getOption("pf_test_leitura")
+      cursorCarga <- leitura$cursor
       cat("\n==== SQL executado (", tagId, ") sql_id = ", cursorCarga$SQL_ID, " ====\n",
           cursorCarga$SQL_FULLTEXT, "\n", sep = "")
       expect_equal(nrow(cursorCarga), 1L)
@@ -190,36 +221,24 @@ walk(
       expect_false(grepl("2026-", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
       expect_true(grepl("QB_NAME(PF_LINEAGE)", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
 
-      # Valores das bind variables capturados pelo Oracle no parse do INSERT
-      bindsCapturados <- dbGetQuery(
-        conn = ConexaoTeste(),
-        statement = str_c(
-          "SELECT name, position, datatype_string, value_string FROM v$sql_bind_capture ",
-          "WHERE sql_id = '", cursorCarga$SQL_ID, "' AND child_number = ",
-          cursorCarga$CHILD_NUMBER, " ORDER BY position"
-        )
-      )
-      print(bindsCapturados)
+      # Binds capturados e bind peeking ligado
+      print(leitura$binds)
       expect_setequal(
-        str_to_upper(unique(bindsCapturados$NAME)),
+        str_to_upper(unique(leitura$binds$NAME)),
         c(":DATAREFERENCIA", ":DATATARGETSTART", ":DATATARGETLIMIT")
       )
+      expect_equal(as.integer(leitura$peek), 0L)
 
-      # Bind peeking ligado no cursor: sem _optim_peek_user_binds = false
-      peekDesligado <- dbGetQuery(
-        conn = ConexaoTeste(),
-        statement = str_c(
-          "SELECT COUNT(*) AS N FROM v$sql_optimizer_env WHERE sql_id = '",
-          cursorCarga$SQL_ID, "' AND child_number = ", cursorCarga$CHILD_NUMBER,
-          " AND name = '_optim_peek_user_binds' AND LOWER(value) = 'false'"
-        )
-      )$N
-      expect_equal(as.integer(peekDesligado), 0L)
-
-      # Auditoria da carga: localiza o mesmo cursor pela tag
-      auditoria <- jsonlite::fromJSON(DbAudit(tagId = tagId, nomeTabela = nomeTabela))
+      # Auditoria da carga: mesmo cursor, plano lido e tabela somente leitura
+      auditoria <- jsonlite::fromJSON(getOption("pf_test_auditoria"))
       expect_equal(auditoria$sql_id, cursorCarga$SQL_ID)
       expect_equal(auditoria$tag_id, tagId)
+      expect_false(grepl("ORA-", paste(unlist(auditoria$execution_plan), collapse = " ")))
+      somenteLeitura <- dbGetQuery(
+        conn = ConexaoTeste(),
+        statement = str_c("SELECT read_only FROM user_tables WHERE table_name = '", nomeTabela, "'")
+      )$READ_ONLY
+      expect_equal(somenteLeitura, "YES")
     })
   }
 )
