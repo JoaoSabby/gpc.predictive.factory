@@ -301,7 +301,7 @@ DbCreateTableMemoryFromQuery <- function(
     ),
     .f = \(nodeScript) TemplateRender(
       fileTemplate = nodeScript,
-      tagsTemplate = list(tag_id = tagId, table_name = nomeTabela)
+      tagsTemplate = list(tag_id = tagId, tag_table_name = nomeTabela)
     )
   )
 

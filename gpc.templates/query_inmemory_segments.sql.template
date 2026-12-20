@@ -7,8 +7,7 @@
 #' `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @details
-#' Entrada: o placeholder `{{table_name}}`, substituído antes da execução pelo
-#' nome da tabela em maiúsculas. A busca é restrita ao usuário da sessão.
+#' A busca é restrita ao usuário da sessão.
 #'
 #' Saída: uma linha com a coluna `NODE_CONTENT` (CLOB com JSON); conteúdo nulo
 #' quando a população In-Memory ainda não começou. Com `PRIORITY NONE`, a
@@ -16,6 +15,8 @@
 #' logo após o CTAS. Quando presente, cada objeto traz `SEGMENT_NAME`,
 #' `PARTITION_NAME`, `POPULATE_STATUS`, `INMEMORY_SIZE`, `BYTES` e
 #' `BYTES_NOT_POPULATED`, entre outros.
+#'
+#' @param tag_table_name Nome da tabela auditada, em maiúsculas.
 #'
 #' @references
 #' Oracle. Database Reference 19c: V$IM_SEGMENTS.
@@ -37,4 +38,4 @@ SELECT JSON_ARRAYAGG(
        ) AS node_content
   FROM v$im_segments m
  WHERE m.owner = USER
-   AND m.segment_name = '{{table_name}}'
+   AND m.segment_name = '{{tag_table_name}}'

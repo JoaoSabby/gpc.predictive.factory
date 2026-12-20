@@ -8,11 +8,14 @@
 #' `ARTIFACT_OBJECT` da `ML_LIBRARY_ARTIFACT`.
 #'
 #' @details
-#' Bind variables, na ordem: `:1` data da geração de treino (texto `AAAA-MM-DD`), `:2`
-#' janela de histórico, `:3` janela de agregação, `:4` horizonte de predição, `:5` target
-#' do modelo e `:6` objeto do artefato. O conteúdo vem da coluna indicada pelo
-#' armazenamento (`CONTENT_TEXT`, `CONTENT_JSON`, `CONTENT_RAW` ou `CONTENT_RAW_COMPRESS`),
-#' sempre em `BLOB`, sem conversão.
+#' Bind variables, na ordem: `:1` data da geração de treino (texto `AAAA-MM-DD`),
+#' `:2` janela de histórico, `:3` janela de agregação, `:4` horizonte de predição, `:5`
+#' target do modelo e `:6` objeto do artefato. O conteúdo vem da coluna indicada pelo
+#' armazenamento (`CONTENT_TEXT`, `CONTENT_JSON`, `CONTENT_RAW` ou
+#' `CONTENT_RAW_COMPRESS`), sempre em `BLOB`, sem conversão.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
 #'
 #' @md
 #'

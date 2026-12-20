@@ -14,19 +14,21 @@
 #' `:9`, os objetos de artefato pedidos. Cada uma aparece uma única vez, porque o
 #' `ROracle` liga os valores pela posição.
 #'
-#' Tags:
-#'
-#' - `{{tag_distinct}}`: `DISTINCT ` ou vazio;
-#' - `{{tag_columns}}`: colunas devolvidas;
-#' - `{{tag_artifact_filter}}`: filtro dos objetos de artefato, ou vazio;
-#' - `{{tag_row_filter}}`: `WHERE NR = 1` (uma linha por objeto) ou vazio;
-#' - `{{tag_order}}`: colunas do `ORDER BY`.
-#'
 #' O cliente entra por `LEFT JOIN`: sem target nem predição dele, o registro e os
 #' artefatos do modelo vêm com as colunas do cliente nulas. Target e predição são lidos
 #' por `UNION ALL`, para o filtro por cliente usar a chave
 #' primária de cada tabela. Só entram os artefatos JSON (`ARTIFACT_STORAGE = 'JSON'`),
 #' com o conteúdo em texto (`CONTENT_JSON`, `CLOB`); os de texto e binários ficam de fora.
+#'
+#' @param tag_distinct `DISTINCT ` (com espaço final) ou vazio.
+#' @param tag_columns Colunas devolvidas, separadas por vírgula.
+#' @param tag_artifact_filter Filtro dos objetos de artefato, iniciado por `AND`, ou
+#'   vazio.
+#' @param tag_row_filter `WHERE NR = 1` (uma linha por objeto) ou vazio.
+#' @param tag_order Colunas do `ORDER BY`.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
 #'
 #' @md
 #'

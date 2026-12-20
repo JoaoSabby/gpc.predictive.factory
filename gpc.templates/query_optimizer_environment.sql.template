@@ -7,10 +7,8 @@
 #' Produz o nó `optimizer_environment` do contrato `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @details
-#' Entrada: o placeholder `{{tag_id}}`, substituído antes da execução pelo
-#' identificador inserido no comentário `PF_LINEAGE` do `INSERT` da carga. O cursor é localizado em
-#' `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 2` (`INSERT` da carga),
-#' e ligado à view por `HASH_VALUE` (índice fixo) e `CHILD_ADDRESS`.
+#' O cursor é localizado em `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 2`
+#' (`INSERT` da carga), e ligado à view por `HASH_VALUE` (índice fixo) e `CHILD_ADDRESS`.
 #'
 #' Havendo mais de um cursor com a tag, é usado o de execução mais recente
 #' (`LAST_ACTIVE_TIME`).
@@ -19,6 +17,9 @@
 #' localizado, o valor é nulo. Cada objeto contém `NAME`, `VALUE` e
 #' `ISDEFAULT`, por exemplo o grau de paralelismo, o tamanho das work areas e
 #' `optimizer_features_enable`. Dispensa Diagnostics Pack e Tuning Pack.
+#'
+#' @param tag_id Identificador da carga gravado no comentário `/* PF_LINEAGE: ... */` do
+#'   `INSERT`, usado para localizar o cursor em `V$SQL`.
 #'
 #' @references
 #' Oracle. Database Reference 19c: V$SQL_OPTIMIZER_ENV.

@@ -7,10 +7,8 @@
 #' nó `plan_operations` do contrato `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @details
-#' Entrada: o placeholder `{{tag_id}}`, substituído antes da execução pelo
-#' identificador inserido no comentário `PF_LINEAGE` do `INSERT` da carga. O cursor é localizado em
-#' `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 2` (`INSERT` da carga),
-#' e ligado à view por `HASH_VALUE`, `ADDRESS` e `CHILD_NUMBER`.
+#' O cursor é localizado em `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 2`
+#' (`INSERT` da carga), e ligado à view por `HASH_VALUE`, `ADDRESS` e `CHILD_NUMBER`.
 #'
 #' Havendo mais de um cursor com a tag, é usado o de execução mais recente
 #' (`LAST_ACTIVE_TIME`).
@@ -26,6 +24,9 @@
 #' `MAX_TEMPSEG_SIZE`, nulos sem spill) e modo de execução (`LAST_EXECUTION`:
 #' optimal, one pass ou multi-pass). Os valores reais exigem o hint
 #' `GATHER_PLAN_STATISTICS` no CTAS. Dispensa Diagnostics Pack e Tuning Pack.
+#'
+#' @param tag_id Identificador da carga gravado no comentário `/* PF_LINEAGE: ... */` do
+#'   `INSERT`, usado para localizar o cursor em `V$SQL`.
 #'
 #' @references
 #' Oracle. Database Reference 19c: V$SQL_PLAN_STATISTICS_ALL.

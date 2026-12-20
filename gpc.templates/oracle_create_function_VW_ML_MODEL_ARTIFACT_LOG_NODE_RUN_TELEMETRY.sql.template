@@ -6,8 +6,7 @@
 #' tabela (`SQL_MACRO`, do tipo tabela, que é o padrão) usada como uma view com
 #' parâmetros, que abre em colunas o `CONTENT_JSON` do artefato `LOG_NODE_RUN_TELEMETRY`
 #' de `ML_MODEL_ARTIFACT`: a telemetria de hardware dos nodes (`autometric::log_read()`).
-#' É executada por `DeployOracle()` depois da cópia das linhas. O placeholder
-#' `{{tag_function_name}}` recebe o nome da função.
+#' É executada por `DeployOracle()` depois da cópia das linhas.
 #'
 #' @details
 #' A macro devolve uma linha por amostra de telemetria.
@@ -27,6 +26,9 @@
 #' Valores que não cabem no tipo da coluna vêm nulos (`NULL ON ERROR`, padrão do
 #' `JSON_TABLE`). Exige o privilégio `CREATE PROCEDURE` e Oracle 19.7 ou superior; a
 #' cláusula é escrita sem `(TABLE)`, como no manual do 19c.
+#'
+#' @param tag_function_name Nome da função SQL macro criada no Oracle (ex.:
+#'   `VW_ML_MODEL_ARTIFACT_LOG_NODE_RUN_TELEMETRY`).
 #'
 #' @references
 #' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.

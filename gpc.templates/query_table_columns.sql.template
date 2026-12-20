@@ -7,13 +7,12 @@
 #' `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @details
-#' Entrada: o placeholder `{{table_name}}`, substituído antes da execução pelo
-#' nome da tabela em maiúsculas.
+#' Saída: uma linha com a coluna `NODE_CONTENT` (CLOB com JSON); conteúdo nulo quando a
+#' tabela não existe. Cada objeto contém `COLUMN_ID`, `COLUMN_NAME`, `DATA_TYPE`,
+#' `DATA_LENGTH`, `CHAR_LENGTH`, `DATA_PRECISION`, `DATA_SCALE` e `NULLABLE`, que formam o
+#' esquema físico das features geradas pela lineage.
 #'
-#' Saída: uma linha com a coluna `NODE_CONTENT` (CLOB com JSON); conteúdo nulo
-#' quando a tabela não existe. Cada objeto contém `COLUMN_ID`, `COLUMN_NAME`,
-#' `DATA_TYPE`, `DATA_LENGTH`, `CHAR_LENGTH`, `DATA_PRECISION`, `DATA_SCALE` e
-#' `NULLABLE`, que formam o esquema físico das features geradas pela lineage.
+#' @param tag_table_name Nome da tabela auditada, em maiúsculas.
 #'
 #' @references
 #' Oracle. Database Reference 19c: ALL_TAB_COLUMNS (USER_TAB_COLUMNS).
@@ -44,4 +43,4 @@ SELECT JSON_ARRAYAGG(
          RETURNING CLOB
        ) AS node_content
   FROM user_tab_columns c
- WHERE c.table_name = '{{table_name}}'
+ WHERE c.table_name = '{{tag_table_name}}'

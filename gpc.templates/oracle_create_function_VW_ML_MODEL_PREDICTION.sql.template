@@ -6,8 +6,7 @@
 #' (`SQL_MACRO`, do tipo tabela, que é o padrão) usada como uma view com parâmetros, que
 #' devolve as predições de `ML_MODEL_PREDICTION` de um modelo e de um mês, com o JSON de
 #' `PREDICTION_DETAILS` aberto em colunas, inclusive a faixa de risco (RYG). É executada
-#' por `DeployOracle()` depois da cópia das linhas. O placeholder `{{tag_function_name}}`
-#' recebe o nome da função.
+#' por `DeployOracle()` depois da cópia das linhas.
 #'
 #' @details
 #' Cada linha é a predição de um cliente por um modelo (`ID_ML_MODEL_REGISTRY`). O modelo
@@ -33,6 +32,9 @@
 #' Exige o privilégio `CREATE PROCEDURE` e Oracle 19.7 ou superior; a cláusula é
 #' escrita sem `(TABLE)`, como no manual do 19c. Um parâmetro de macro não é visível
 #' dentro de `WITH`, por isso a consulta não usa subconsulta fatorada.
+#'
+#' @param tag_function_name Nome da função SQL macro criada no Oracle (ex.:
+#'   `VW_ML_MODEL_PREDICTION`).
 #'
 #' @references
 #' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.

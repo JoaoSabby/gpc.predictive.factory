@@ -7,8 +7,7 @@
 #' abre em colunas o contrato
 #' (`LINEAGE_CONTRACT`) e a auditoria de cada etapa (`LINEAGE_CONTENT`) da tabela
 #' `ML_FEATURE_LINEAGE`, no formato do artefato `GENERATE_FEATURE_LINEAGE`. É executada
-#' por `DeployOracle()` depois da cópia das linhas. O placeholder `{{tag_function_name}}`
-#' recebe o nome da função.
+#' por `DeployOracle()` depois da cópia das linhas.
 #'
 #' @details
 #' Cada linha da macro é uma etapa (`STEP_NUMBER`) de uma lineage e geração, repetida
@@ -54,6 +53,9 @@
 #' O SQL passa do limite de um literal PL/SQL (32767 bytes), por isso é devolvido em
 #' `CLOB`, montado em partes. Exige o privilégio `CREATE PROCEDURE` e Oracle 19.7 ou
 #' superior; a cláusula é escrita sem `(TABLE)`, como no manual do 19c.
+#'
+#' @param tag_function_name Nome da função SQL macro criada no Oracle (ex.:
+#'   `VW_ML_FEATURE_LINEAGE`).
 #'
 #' @references
 #' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.

@@ -8,30 +8,12 @@
 #' É executado por `DbCreateTableMemoryFromQuery()` por meio de `DbExecuteTemplate()`.
 #'
 #' @details
-#' Placeholders substituídos por `TemplateRender()`:
-#'
-#' | Placeholder | Conteúdo |
-#' |---|---|
-#' | `{{tag_qb_name}}` | hint `QB_NAME(PF_LINEAGE)`, que marca o `SELECT` de toda carga de lineage no hint report e no outline (nome de query block com até 20 caracteres) |
-#' | `{{tag_id}}` | tag fixa da lineage, no comentário `/* PF_LINEAGE: ... */` do `INSERT`, que identifica o cursor em `V$SQL` |
-#' | `{{tag_table_name}}` | nome da tabela, com prefixo `IM_` |
-#' | `{{tag_query_content}}` | SQL renderizado da query, com os placeholders `:nome` |
-#' | `{{tag_query_ddl}}` | a mesma query com os literais no lugar dos placeholders |
-#' | `{{tag_bind_variables}}` | declarações tipadas das variáveis do bloco PL/SQL |
-#' | `{{tag_bind_using}}` | cláusula `USING` com as variáveis, uma por ocorrência de placeholder, na ordem do texto |
-#' | `{{tag_parallel_degree}}` | grau `nThreadsInsert`, registrado no comentário do bloco |
-#' | `{{tag_hints}}` | hints do `SELECT`: `PARALLEL` e os hints de `DbHints()` |
-#' | `{{tag_partition_clause}}` | cláusula de particionamento |
-#' | `{{tag_partition_type}}` | tipo de particionamento esperado, como em `USER_PART_TABLES` (`RANGE-HASH`, `RANGE-NONE`, `HASH-NONE` ou `NONE`) |
-#' | `{{tag_structure_table}}` | tabela auxiliar vazia (`S_` + nome da tabela) usada no teste de estrutura |
-#' | `{{tag_audit_cursor_statistics}}`, `{{tag_audit_plan_operations}}`, `{{tag_audit_optimizer_environment}}`, `{{tag_audit_execution_plan}}` | scripts de auditoria renderizados dos nós que leem o cursor do `INSERT` |
-#'
 #' Etapas:
 #'
 #' 1. Teste de estrutura, quando a tabela existe: cria a tabela auxiliar vazia com a
 #'    query (`WHERE 1 = 0`), compara em `USER_TAB_COLUMNS` a ordem, o nome, o tipo, o
-#'    tamanho, a precisão, a escala e a obrigatoriedade (`NULLABLE`) das colunas, e em `USER_PART_TABLES` o tipo de
-#'    particionamento, e remove a tabela auxiliar.
+#'    tamanho, a precisão, a escala e a obrigatoriedade (`NULLABLE`) das colunas, e em
+#'    `USER_PART_TABLES` o tipo de particionamento, e remove a tabela auxiliar.
 #' 1. Mesma estrutura: `ALTER TABLE ... READ WRITE` (o `TRUNCATE` é recusado em tabela
 #'    somente leitura, ORA-12081) e `TRUNCATE TABLE ... DROP ALL STORAGE`, que libera
 #'    os segmentos das partições dos meses anteriores. A tabela, suas permissões e
@@ -62,6 +44,33 @@
 #' parse) a cada execução, com a data do mês por bind peeking; a bind variable mantém o
 #' texto estável. O `DEFERRED INVALIDATION` evitaria o hard parse, mas o `INSERT`
 #' reutilizaria o plano estimado com a data da primeira carga.
+#'
+#' @param tag_qb_name Hint `QB_NAME(PF_LINEAGE)`, que marca o `SELECT` de toda carga de
+#'   lineage no hint report e no outline (nome de query block com até 20 caracteres).
+#' @param tag_id Tag fixa da lineage, gravada no comentário `/* PF_LINEAGE: ... */` do
+#'   `INSERT`, que identifica o cursor em `V$SQL`.
+#' @param tag_table_name Nome da tabela de destino, com prefixo `IM_`.
+#' @param tag_structure_table Tabela auxiliar vazia (`S_` + nome da tabela) usada no teste
+#'   de estrutura.
+#' @param tag_query_content SQL renderizado da query, com os placeholders `:nome`.
+#' @param tag_query_ddl A mesma query com os literais no lugar dos placeholders, usada só
+#'   no `CREATE TABLE ... WHERE 1 = 0` (o Oracle não aceita bind variable em DDL).
+#' @param tag_bind_variables Declarações tipadas das variáveis do bloco PL/SQL.
+#' @param tag_bind_using Cláusula `USING` com as variáveis, uma por ocorrência de
+#'   placeholder, na ordem do texto.
+#' @param tag_parallel_degree Grau de paralelismo `nThreadsInsert`, registrado no
+#'   comentário do bloco.
+#' @param tag_hints Hints do `SELECT`: `PARALLEL` e os hints de `DbHints()`.
+#' @param tag_partition_clause Cláusula de particionamento da tabela, ou vazio.
+#' @param tag_partition_type Tipo de particionamento esperado, como em `USER_PART_TABLES`
+#'   (`RANGE-HASH`, `RANGE-NONE`, `HASH-NONE` ou `NONE`).
+#' @param tag_audit_cursor_statistics Script renderizado do nó de auditoria
+#'   `cursor_statistics`, que lê o cursor do `INSERT`.
+#' @param tag_audit_plan_operations Script renderizado do nó de auditoria
+#'   `plan_operations`.
+#' @param tag_audit_optimizer_environment Script renderizado do nó de auditoria
+#'   `optimizer_environment`.
+#' @param tag_audit_execution_plan Script renderizado do nó de auditoria `execution_plan`.
 #'
 #' @references
 #' Oracle. Database SQL Language Reference 19c: CREATE TABLE.

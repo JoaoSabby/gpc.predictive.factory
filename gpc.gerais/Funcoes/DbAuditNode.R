@@ -88,7 +88,7 @@ DbAuditNode <- function(nodeName, nodeScript, tagId, nomeTabela, nosOpcionais = 
     fileTemplate = nodeScript,
     tagsTemplate = list(
       tag_id = tagId,
-      table_name = nomeTabela
+      tag_table_name = nomeTabela
     )
   )
 

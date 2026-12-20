@@ -7,9 +7,8 @@
 #' `table_attributes` do contrato `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @details
-#' Entrada: o placeholder `{{table_name}}`, substituído antes da execução pelo
-#' nome da tabela em maiúsculas. A tabela pertence ao schema da sessão, por isso
-#' as views `USER_*` bastam e não exigem privilégio adicional.
+#' A tabela pertence ao schema da sessão, por isso as views `USER_*` bastam e não exigem
+#' privilégio adicional.
 #'
 #' Saída: uma linha com a coluna `NODE_CONTENT` (CLOB com JSON); zero linhas
 #' quando a tabela não existe. As chaves são os nomes das colunas de
@@ -17,6 +16,8 @@
 #' `LAST_DDL_TIME` (de `USER_OBJECTS`). O objeto traz, entre outros, número de
 #' linhas e blocos das estatísticas, compressão, paralelismo e atributos
 #' In-Memory (`INMEMORY`, `INMEMORY_PRIORITY`, `INMEMORY_COMPRESSION`).
+#'
+#' @param tag_table_name Nome da tabela auditada, em maiúsculas.
 #'
 #' @references
 #' Oracle. Database Reference 19c: ALL_TABLES (USER_TABLES).
@@ -48,4 +49,4 @@ SELECT JSON_MERGEPATCH(
   JOIN user_objects o
     ON o.object_name = t.table_name
    AND o.object_type = 'TABLE'
- WHERE t.table_name = '{{table_name}}'
+ WHERE t.table_name = '{{tag_table_name}}'
