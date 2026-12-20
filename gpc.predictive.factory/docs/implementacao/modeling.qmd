@@ -254,9 +254,12 @@ de predição a mesma imputação e a mesma projeção do treino e grava a matri
 `im.PREDICTION_DATA`; `PredictModel()` confere o número de colunas com o artefato e
 calcula a probabilidade de cada cliente.
 
-`Publish_ML_MODEL_PREDICTION()` grava a probabilidade, a classe e a faixa de risco em
-`PREDICTION_DETAILS`: verde abaixo do limiar, amarela entre o limiar e a mediana das
-probabilidades acima dele, e vermelha a partir da mediana (@sec-faixas-risco).
+`Publish_ML_MODEL_PREDICTION()` grava em `PREDICTION_VALUE` a probabilidade que sai do
+XGBoost, sem calibração, em `PREDICTION_CLASS` a classe e em `PREDICTION_DETAILS` a
+faixa de risco. Uma probabilidade corrigida ou as odds, se forem necessárias, entram no
+JSON de `PREDICTION_DETAILS`, sem alterar `PREDICTION_VALUE`. As faixas são verde abaixo
+do limiar, amarela entre o limiar e a mediana das probabilidades acima dele, e vermelha a
+partir da mediana (@sec-faixas-risco).
 
 `EvaluateModelFeatureImportanceXGBoost()` calcula a importância de cada feature do modelo
 final pelas três medidas do XGBoost: gain, cover e frequency [@chen2016].
@@ -306,9 +309,10 @@ Os relatórios ficam em HTML em `CONTENT_TEXT`, que o Oracle Text pode indexar.
 |:---|:---|
 | `ML_MODEL_REGISTRY` | `ID_ML_MODEL_REGISTRY` (sequence de `dk`), `DATA_REFERENCIA`, `ID_ML_FEATURE_GENERATION` (treino), `PREDICTION_HORIZON`, `TARGET_MODEL`, `ORCHESTRATOR`, `RUNTIME_LANGUAGE` |
 | `ML_MODEL_TARGET` | `SEQUENCIA_CLIENTE`, `EVENT_DATE`, `RESAMPLE_SPLIT` (`TRAIN`, `VALID`, `TEST`), `RESAMPLE_WEIGHT`, `TARGET_VALUE`, `TARGET_CLASS` |
-| `ML_MODEL_ARTIFACT` | `ID_ML_LIBRARY_ARTIFACT`, `CONTENT_HASH256`, `CONTENT_METADATA` e uma coluna de conteúdo (`CONTENT_JSON` ou `CONTENT_RAW_COMPRESS`) |
+| `ML_MODEL_ARTIFACT` | `ID_ML_LIBRARY_ARTIFACT`, `CONTENT_HASH256`, `CONTENT_METADATA` e uma coluna de conteúdo (`BLOB`), escolhida pelo `ARTIFACT_STORAGE` da biblioteca: `CONTENT_TEXT`, `CONTENT_JSON`, `CONTENT_RAW` ou `CONTENT_RAW_COMPRESS` |
 | `ML_MODEL_PREDICTION` | `ID_ML_FEATURE_GENERATION` (predição), `SEQUENCIA_CLIENTE`, `PREDICTION_VALUE`, `PREDICTION_CLASS`, `PREDICTION_DETAILS` (JSON) |
 
 `ML_MODEL_TARGET` guarda, para cada cliente, o papel na divisão da amostra; com ele e com
 o artefato `SELECT_FEATURES_FILTER`, qualquer etapa da modelagem pode ser reproduzida a
-partir das tabelas, sem o store do `targets`.
+partir das tabelas, sem o store do `targets`. As funções de conferência (@sec-consultas-conferencia) leem essas
+tabelas por cliente e extraem cada artefato no formato original.

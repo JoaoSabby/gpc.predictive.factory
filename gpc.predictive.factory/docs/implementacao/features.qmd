@@ -90,8 +90,11 @@ $$
 com `EVENT_DATE` truncada ao primeiro dia do mês. Nas learning tasks de Open Finance, o
 evento é o primeiro consentimento autorizado, mantido por
 `Update_OF_HIST_PRIMEIRO_CONSENT_INFLOW()` e `Update_OF_HIST_PRIMEIRO_CONSENT_OUTFLOW()`;
-como é o primeiro, ocorre uma única vez por cliente. Em deserção, o evento é o primeiro
-mês com `IND_ATIVO = 'N'` na janela do target.
+como é o primeiro, ocorre uma única vez por cliente. Por isso, o cliente cujo primeiro
+consentimento é anterior a `dataTargetStart` sai da amostra de treino antes da
+rotulagem: ele não pode mais ser positivo, e rotulá-lo como 0 ensinaria ao modelo um
+negativo falso. Em deserção, o evento é o primeiro mês com `IND_ATIVO = 'N'` na janela
+do target.
 
 ## Aggregation windows {#sec-aggregation-windows}
 
@@ -158,12 +161,13 @@ Três mecanismos garantem rastreabilidade e reprodutibilidade:
   bloco PL/SQL da carga com o tipo de cada valor (`DbDeclareBindVariable()`). Na
   consulta, `DbBindVariables("dataFeatures")` gera o placeholder `:dataFeatures`, que o
   `INSERT` da carga associa à variável pelo `USING` do `EXECUTE IMMEDIATE`. O texto SQL
-  enviado ao Oracle, e o seu SHA-256, é o mesmo em todos os meses; o valor chega ao
-  otimizador como bind variable. Só o `CREATE TABLE` da estrutura vazia recebe os
-  literais (@tbl-literais), pois DDL não aceita bind variable. A bind variable não evita o
-  hard parse (nova análise do SQL com novo plano): o `DROP`, o `CREATE` e o `READ ONLY` da
-  tabela invalidam o cursor do `INSERT` a cada execução. Ela garante o texto igual entre
-  meses, o valor real para o otimizador (bind peeking) e o rastro do SQL em `V$SQL`.
+  enviado ao Oracle é o mesmo em todos os meses; o valor chega ao otimizador como bind
+  variable. Só o `CREATE TABLE` da estrutura vazia recebe os literais (@tbl-literais),
+  pois DDL não aceita bind variable. Quando a tabela já existe com a mesma estrutura,
+  ela é esvaziada por `TRUNCATE` em vez de recriada; o `TRUNCATE` e o `READ ONLY` também
+  invalidam o cursor do `INSERT`, que tem hard parse a cada execução, com o valor real do
+  mês (bind peeking). O SQL guardado na auditoria traz os valores como literais
+  (`bindVariablesLiteral = TRUE`, padrão) ou os placeholders (`FALSE`).
 - **Auditoria por carga:** `DbCreateTableMemoryFromQuery()` insere no comentário
   `/* PF_LINEAGE: ... */` do `INSERT` uma tag fixa da lineage (pasta base do projeto e nome da tabela, como
   `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`), cria e carrega a tabela e devolve o
@@ -171,6 +175,11 @@ Três mecanismos garantem rastreabilidade e reprodutibilidade:
   acumula esses documentos em `lineageSteps`, e a tabela final é o último item.
 - **Reaproveitamento:** com `featureGenerationProcessed = TRUE`, a lineage retorna o nome
   da tabela sem executar, pois o contexto já foi publicado.
+- **Esvaziamento após a consolidação:** depois de gravar a feature store,
+  `Generate_IM_ML_FEATURE_STORE()` esvazia as tabelas das lineages (`TRUNCATE ... DROP
+  ALL STORAGE`), o que libera espaço e memória e mantém a estrutura para o `TRUNCATE` da
+  próxima carga. Se só a consolidação for repetida, sem as lineages, ela encontra tabelas
+  vazias e é interrompida com erro, em vez de gravar uma feature store sem features.
 - **Hints de comando:** `DbHints()`, aplicada ao final da consulta `dbplyr`, define os
   hints do otimizador para o comando inteiro, como `PARALLEL(8)` e `NO_MONITOR`;
   `DbCreateTableMemoryFromQuery()` os leva ao bloco de hints do `SELECT` da carga.
@@ -198,8 +207,15 @@ Três mecanismos garantem rastreabilidade e reprodutibilidade:
 | `table_segments` | `query_table_segments.sql.template` | `USER_SEGMENTS` |
 | `inmemory_segments` | `query_inmemory_segments.sql.template` | `V$IM_SEGMENTS` |
 
-Os scripts de cursor localizam o CTAS pela tag e, quando há mais de um cursor, escolhem o
-mais recente por `LAST_ACTIVE_TIME`. O conteúdo de `ML_FEATURE_LINEAGE.LINEAGE_CONTENT`
+Os scripts de cursor localizam o `INSERT` da carga pela tag e, quando há mais de um
+cursor, escolhem o mais recente por `LAST_ACTIVE_TIME`. Os quatro nós de cursor
+(`execution_plan`, `cursor_statistics`, `plan_operations` e `optimizer_environment`) são
+lidos dentro do próprio bloco PL/SQL da carga, logo após o `INSERT` e antes do `COMMIT`,
+e guardados na tabela temporária global `PF_AUDIT_SNAPSHOT` (`ON COMMIT PRESERVE ROWS`,
+criada pelo bloco na primeira carga). `DbAudit()` lê esses nós da tabela temporária, e
+os demais diretamente do dicionário. Assim, a auditoria não depende de o cursor continuar
+na shared pool: sob pressão de memória, o Oracle pode retirá-lo de `V$SQL` entre o fim
+da carga e a leitura pelo R, e o nó sairia vazio. O conteúdo de `ML_FEATURE_LINEAGE.LINEAGE_CONTENT`
 segue o contrato `GENERATE_FEATURE_LINEAGE` (@sec-contratos).
 
 ::: {.callout-note}

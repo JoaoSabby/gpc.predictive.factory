@@ -1,0 +1,33 @@
+/*
+#' @title Consulta das predições de um modelo com as features usadas
+#'
+#' @description
+#' Consulta usada por `DbQuery_ML_MODEL_PREDICTION()`. Lê as predições de um modelo e de
+#' um mês pela macro `VW_ML_MODEL_PREDICTION`, com a faixa de risco (RYG), e junta, quando
+#' pedido, as features da `ML_FEATURE_STORE` que o modelo usa, uma linha por cliente.
+#'
+#' @details
+#' Bind variables, na ordem: `:1` target do modelo, `:2` horizonte de predição, `:3` data
+#' de referência da predição (texto `AAAA-MM-DD`) e `:4` cliente (`NULL` traz todos).
+#' Cada uma aparece uma única vez, porque o `ROracle` liga os valores pela posição.
+#'
+#' Tags:
+#'
+#' - `{{tag_feature_columns}}`: colunas de feature da store (`s."Coluna"`), cada uma
+#'   precedida de vírgula, ou vazio;
+#' - `{{tag_feature_join}}`: junção com a `ML_FEATURE_STORE` pela geração, pelo mês e
+#'   pelo cliente da predição, ou vazio.
+#'
+#' A junção usa as três colunas da chave primária da store, de modo que o mês da predição
+#' limita a leitura a uma partição.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Predicoes de um modelo e de um mes, com as features usadas pelo modelo
+SELECT p.*{{tag_feature_columns}}
+  FROM VW_ML_MODEL_PREDICTION(:1, :2, TO_DATE(:3, 'YYYY-MM-DD'), :4) p
+{{tag_feature_join}}
+ ORDER BY p.ID_ML_MODEL_REGISTRY, p.SEQUENCIA_CLIENTE

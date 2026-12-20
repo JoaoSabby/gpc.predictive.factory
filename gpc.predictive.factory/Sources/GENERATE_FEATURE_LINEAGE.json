@@ -199,7 +199,7 @@
               "additionalProperties": false,
               "properties": {
                 "query_text": {
-                  "description": "SQL renderizado no R (conteúdo de {{tag_query_content}}), idêntico entre meses porque as datas entram como variáveis do bloco PL/SQL.",
+                  "description": "SQL renderizado no R. Com bindVariablesLiteral = TRUE (padrão), traz os valores das bind variables como literais; com FALSE, traz os placeholders :nome, idênticos entre meses. A carga usa bind variables nos dois casos.",
                   "type": "string",
                   "minLength": 1
                 },

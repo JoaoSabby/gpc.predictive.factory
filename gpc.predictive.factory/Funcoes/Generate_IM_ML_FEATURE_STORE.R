@@ -21,6 +21,8 @@
 #' @details
 #' A consolidação é executada no Oracle em uma única consulta:
 #'
+#' #. interrompe com erro se alguma tabela de `nomesTabelas` estiver vazia, o que
+#'    acontece ao repetir só esta etapa depois do esvaziamento descrito no último passo;
 #' #. cria o join group `IM_JG_ML_FEATURE_STORE_{SUFIXO}` sobre `SEQUENCIA_CLIENTE` para
 #'    as tabelas de `nomesTabelas`, por meio de `DbCreateJoinGroup()`, o que acelera as
 #'    junções em tabelas in-memory;
@@ -32,7 +34,10 @@
 #'    entram como variáveis do bloco PL/SQL do CTAS, por `DbBindVariables()`, e converte
 #'    os tipos com `DbCast()`;
 #' #. grava o resultado com `DbCreateTableMemoryFromQuery()`, com quatro threads de
-#'    inserção.
+#'    inserção;
+#' #. esvazia as tabelas de `nomesTabelas` que existem (`READ WRITE`, `TRUNCATE ... DROP
+#'    ALL STORAGE` e `READ ONLY`), o que libera espaço e memória e mantém a estrutura
+#'    para o `TRUNCATE` da próxima carga.
 #'
 #' Como as junções são `left_join()` a partir da população válida, o número de linhas da
 #' feature store é igual ao número de clientes válidos, desde que cada lineage tenha
@@ -161,6 +166,22 @@ Generate_IM_ML_FEATURE_STORE <- function(
     return(invisible(tabelaFeature))
   }
   
+  ## Tabelas das lineages carregadas
+  # As tabelas sao esvaziadas ao final desta funcao; repetir so esta etapa, sem
+  # recarregar as lineages, gravaria a feature store com as features nulas
+  tabelasVazias <- purrr::keep(
+    .x = unlist(nomesTabelas),
+    .p = \(nomeTabela) nrow(DBI::dbGetQuery(
+      conn = ConexaoDB(),
+      statement = glue::glue("SELECT 1 FROM {nomeTabela} FETCH FIRST 1 ROW ONLY")
+    )) == 0L
+  )
+  # Interrompe quando alguma lineage esta vazia
+  if(length(tabelasVazias) > 0L){
+    listaVazias <- paste(tabelasVazias, collapse = ", ")
+    cli::cli_abort("Lineages vazias: {listaVazias}. Execute as lineages antes da feature store.")
+  }
+
   ## Criacao do join group
   # Cria join group para acelerar processamento de joins
   DbCreateJoinGroup(
@@ -218,8 +239,29 @@ Generate_IM_ML_FEATURE_STORE <- function(
       bindVariables = bindVariables,
       nThreadsInsert = 4L
     )
-  
-  
+
+  ## Liberacao das tabelas do join group
+  # Com a feature store gravada, as tabelas IM_ das lineages sao esvaziadas: o espaco e
+  # a memoria sao liberados, e a estrutura fica para o TRUNCATE da proxima carga. A
+  # tabela que nao existe e ignorada; o TRUNCATE e recusado em tabela somente leitura
+  purrr::walk(
+    .x = unlist(nomesTabelas),
+    .f = \(nomeTabela) DBI::dbExecute(
+      conn = ConexaoDB(),
+      statement = glue::glue("
+        DECLARE
+          v_tabela_existe NUMBER;
+        BEGIN
+          SELECT COUNT(*) INTO v_tabela_existe FROM USER_TABLES WHERE TABLE_NAME = '{nomeTabela}';
+          IF v_tabela_existe = 1 THEN
+            EXECUTE IMMEDIATE 'ALTER TABLE {nomeTabela} READ WRITE';
+            EXECUTE IMMEDIATE 'TRUNCATE TABLE {nomeTabela} DROP ALL STORAGE';
+            EXECUTE IMMEDIATE 'ALTER TABLE {nomeTabela} READ ONLY';
+          END IF;
+        END;
+      ")
+    )
+  )
 
   ## Retorno do nome da tabela
   # Retorna sucesso

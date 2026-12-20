@@ -61,6 +61,14 @@ Atualizado em 03/12/2026.
   `ENUM` de `Vf4Sureg` com os nomes da `SUREG`, `VegPerfilCliente` como `VARCHAR2(4)`,
   diagramas do `flow` nas páginas de funções, estágio *homologado*, apêndice de
   licenças e epígrafe na edição original de 1588.
+- **Auditoria do of_inflow (20/12, PRs 37 a 42):** target sem o cliente que consentiu
+  antes de `dataTargetStart`; ambiente sem `ps_environ()`; bind variables reais na carga
+  In-Memory (`EXECUTE IMMEDIATE ... USING`) e tag fixa `/* PF_LINEAGE: ... */`;
+  `TRUNCATE` quando a estrutura da tabela é igual e `bindVariablesLiteral`; feature store
+  interrompida com lineage vazia; nós de cursor da auditoria guardados no bloco da carga
+  (`PF_AUDIT_SNAPSHOT`); `PREDICTION_VALUE` sem calibração; macros
+  `VW_ML_FEATURE_LINEAGE`, `VW_ML_MODEL_PREDICTION` e `VW_ML_MODEL_ARTIFACT_*` e funções de conferência `DbQuery_*` e
+  `DbExtract_ML_MODEL_ARTIFACT*` em `gpc.gerais`.
 
 ## Em aberto
 

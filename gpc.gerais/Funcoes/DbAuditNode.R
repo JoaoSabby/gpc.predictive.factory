@@ -1,7 +1,8 @@
 #' @title Executar um Script de Auditoria de CTAS e Devolver o Nó
 #'
 #' @usage
-#' DbAuditNode(nodeName, nodeScript, tagId, nomeTabela, nosOpcionais = character(0))
+#' DbAuditNode(nodeName, nodeScript, tagId, nomeTabela, nosOpcionais = character(0),
+#'   nosSnapshot = character(0))
 #'
 #' @description
 #' `r lifecycle::badge("homologado")`
@@ -48,6 +49,9 @@
 #'   criada pelo CTAS.
 #' @param nosOpcionais Vetor de caracteres com os nomes dos nós que podem ficar
 #'   nulos sem interromper a auditoria (padrão: `character(0)`).
+#' @param nosSnapshot Vetor de caracteres com os nomes dos nós já coletados no bloco
+#'   PL/SQL da carga, lidos da tabela temporária `PF_AUDIT_SNAPSHOT` em vez de executar
+#'   o script (padrão: `character(0)`). O script renderizado continua registrado.
 #'
 #' @returns Lista com dois elementos: `script`, com `sql_script` e `sql_sha256`,
 #'   e `content`, com o conteúdo JSON convertido em lista do R (ou `NULL`).
@@ -76,7 +80,8 @@
 #' @importFrom jsonlite fromJSON
 #'
 #' @export
-DbAuditNode <- function(nodeName, nodeScript, tagId, nomeTabela, nosOpcionais = character(0)){
+DbAuditNode <- function(nodeName, nodeScript, tagId, nomeTabela, nosOpcionais = character(0),
+  nosSnapshot = character(0)){
 
   # Le o script e substitui os placeholders da tag e da tabela
   sqlScript <- TemplateRender(
@@ -88,10 +93,25 @@ DbAuditNode <- function(nodeName, nodeScript, tagId, nomeTabela, nosOpcionais = 
   )
 
   # Executa o script no Oracle
-  nodeResult <- DBI::dbGetQuery(
-    conn = ConexaoDB(),
-    statement = sqlScript
-  )
+  isSnapshot <- nodeName %in% nosSnapshot
+  if(!isSnapshot){
+    nodeResult <- DBI::dbGetQuery(
+      conn = ConexaoDB(),
+      statement = sqlScript
+    )
+  }
+
+  # No coletado no bloco da carga: le o conteudo guardado na PF_AUDIT_SNAPSHOT
+  if(isSnapshot){
+    nodeResult <- DBI::dbGetQuery(
+      conn = ConexaoDB(),
+      statement = paste(
+        "SELECT NODE_CONTENT FROM PF_AUDIT_SNAPSHOT",
+        "WHERE TAG_ID = :1 AND NODE_NAME = :2"
+      ),
+      data = tibble::tibble(tagId = tagId, nodeName = nodeName)
+    )
+  }
 
   # Verifica se o script devolveu conteudo
   semConteudo <- (nrow(nodeResult) == 0L || is.na(nodeResult[[1]][1]))

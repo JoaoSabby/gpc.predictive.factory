@@ -2,8 +2,9 @@
 #' @title Template PL/SQL de criação e carga de tabelas Oracle In-Memory
 #'
 #' @description
-#' Bloco PL/SQL anônimo que remove a tabela, se existir, cria a tabela vazia com
-#' população In-Memory e a carrega por `INSERT` com o hint `APPEND` com bind variables reais.
+#' Bloco PL/SQL anônimo que esvazia a tabela por `TRUNCATE`, quando ela já existe com a
+#' mesma estrutura, ou a recria vazia com população In-Memory, quando não existe ou
+#' mudou, e a carrega por `INSERT` com o hint `APPEND` com bind variables reais.
 #' É executado por `DbCreateTableMemoryFromQuery()` por meio de `DbExecuteTemplate()`.
 #'
 #' @details
@@ -21,11 +22,22 @@
 #' | `{{tag_parallel_degree}}` | grau `nThreadsInsert`, registrado no comentário do bloco |
 #' | `{{tag_hints}}` | hints do `SELECT`: `PARALLEL` e os hints de `DbHints()` |
 #' | `{{tag_partition_clause}}` | cláusula de particionamento |
+#' | `{{tag_partition_type}}` | tipo de particionamento esperado, como em `USER_PART_TABLES` (`RANGE-HASH`, `RANGE-NONE`, `HASH-NONE` ou `NONE`) |
+#' | `{{tag_structure_table}}` | tabela auxiliar vazia (`S_` + nome da tabela) usada no teste de estrutura |
+#' | `{{tag_audit_cursor_statistics}}`, `{{tag_audit_plan_operations}}`, `{{tag_audit_optimizer_environment}}`, `{{tag_audit_execution_plan}}` | scripts de auditoria renderizados dos nós que leem o cursor do `INSERT` |
 #'
 #' Etapas:
 #'
-#' 1. Remoção da tabela, ignorando o erro ORA-00942 (tabela inexistente).
-#' 1. Criação da tabela vazia por `CREATE TABLE ... AS SELECT ... WHERE 1 = 0`. O
+#' 1. Teste de estrutura, quando a tabela existe: cria a tabela auxiliar vazia com a
+#'    query (`WHERE 1 = 0`), compara em `USER_TAB_COLUMNS` a ordem, o nome, o tipo, o
+#'    tamanho, a precisão, a escala e a obrigatoriedade (`NULLABLE`) das colunas, e em `USER_PART_TABLES` o tipo de
+#'    particionamento, e remove a tabela auxiliar.
+#' 1. Mesma estrutura: `ALTER TABLE ... READ WRITE` (o `TRUNCATE` é recusado em tabela
+#'    somente leitura, ORA-12081) e `TRUNCATE TABLE ... DROP ALL STORAGE`, que libera
+#'    os segmentos das partições dos meses anteriores. A tabela, suas permissões e
+#'    seus atributos são mantidos.
+#' 1. Estrutura diferente ou tabela inexistente: remoção da tabela, se existir, e
+#'    criação da tabela vazia por `CREATE TABLE ... AS SELECT ... WHERE 1 = 0`. O
 #'    Oracle não aceita bind variable em DDL (ORA-01027); por isso a estrutura usa a
 #'    query com os literais, sem ler dados.
 #' 1. Carga por `INSERT` com os hints `APPEND` e `ENABLE_PARALLEL_DML`, executado por
@@ -34,14 +46,22 @@
 #'    `INSERT` não contém valores e é o mesmo em qualquer data de referência. O
 #'    `EXECUTE IMMEDIATE` mantém o bind peeking; o `DBMS_SQL` o desliga
 #'    (`OPT_PARAM('_optim_peek_user_binds' 'false')`), o que piora a estimativa de linhas.
+#' 1. Coleta dos nós da auditoria que leem o cursor do `INSERT` em `V$SQL`
+#'    (`cursor_statistics`, `plan_operations`, `optimizer_environment` e
+#'    `execution_plan`), guardados na tabela temporária `PF_AUDIT_SNAPSHOT` (`ON COMMIT
+#'    PRESERVE ROWS`, criada na primeira execução). Por falta de memória no shared pool,
+#'    o cursor pode sair da `V$SQL` antes de `DbAudit()` lê-lo; coletado no mesmo bloco,
+#'    logo após o `INSERT`, ele ainda está lá.
 #' 1. `COMMIT` da carga direta. O `ALTER TABLE ... READ ONLY` é executado por
 #'    `DbCreateTableMemoryFromQuery()` depois da auditoria, pois invalida o cursor do
 #'    `INSERT` e o retira da `V$SQL`.
 #'
 #' A tabela é criada sem log (`NOLOGGING`) e com `INMEMORY MEMCOMPRESS FOR QUERY LOW
-#' PRIORITY NONE`, populada no primeiro acesso. A remoção e a criação da tabela invalidam
-#' o cursor do `INSERT`, que é analisado de novo (hard parse) a cada execução; a bind
-#' variable mantém o texto estável e entrega o valor ao otimizador por bind peeking.
+#' PRIORITY NONE`, populada no primeiro acesso. O `TRUNCATE` e os `ALTER TABLE`, como a
+#' remoção e a criação, invalidam o cursor do `INSERT`, que é analisado de novo (hard
+#' parse) a cada execução, com a data do mês por bind peeking; a bind variable mantém o
+#' texto estável. O `DEFERRED INVALIDATION` evitaria o hard parse, mas o `INSERT`
+#' reutilizaria o plano estimado com a data da primeira carga.
 #'
 #' @references
 #' Oracle. Database SQL Language Reference 19c: CREATE TABLE.
@@ -67,53 +87,162 @@
 */
 DECLARE
   {{tag_bind_variables}}
-BEGIN
+  v_tabela_existe   NUMBER;
+  v_diferencas      NUMBER;
+  v_particionamento VARCHAR2(30);
+  v_snapshot_existe NUMBER;
 
-  -- Remove a tabela (ignora se nao existir)
+  -- Executa um script de auditoria e guarda o conteudo na PF_AUDIT_SNAPSHOT
+  PROCEDURE GravarNoAuditoria(p_no VARCHAR2, p_script CLOB) IS
+    v_conteudo CLOB;
   BEGIN
-    EXECUTE IMMEDIATE 'DROP TABLE {{tag_table_name}} PURGE';
-  EXCEPTION
-    WHEN OTHERS THEN
-      IF SQLCODE != -942 THEN
-        RAISE;
-      END IF;
-  END;
+    BEGIN
+      EXECUTE IMMEDIATE p_script INTO v_conteudo;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        v_conteudo := NULL;
+    END;
+    EXECUTE IMMEDIATE
+      'INSERT INTO PF_AUDIT_SNAPSHOT (TAG_ID, NODE_NAME, NODE_CONTENT) VALUES (:1, :2, :3)'
+      USING '{{tag_id}}', p_no, v_conteudo;
+  END GravarNoAuditoria;
+BEGIN
+  -- Cria, na primeira execucao do usuario, a tabela temporaria dos nos da auditoria
+  SELECT COUNT(*) INTO v_snapshot_existe FROM USER_TABLES WHERE TABLE_NAME = 'PF_AUDIT_SNAPSHOT';
+  -- Cargas paralelas podem criar a tabela ao mesmo tempo: ORA-00955 indica que outra
+  -- sessao ja a criou
+  IF v_snapshot_existe = 0 THEN
+    BEGIN
+      EXECUTE IMMEDIATE q'[
+        CREATE GLOBAL TEMPORARY TABLE PF_AUDIT_SNAPSHOT (
+          TAG_ID       VARCHAR2(128) NOT NULL,
+          NODE_NAME    VARCHAR2(30)  NOT NULL,
+          NODE_CONTENT CLOB
+        ) ON COMMIT PRESERVE ROWS
+      ]';
+    EXCEPTION
+      WHEN OTHERS THEN
+        IF SQLCODE != -955 THEN
+          RAISE;
+        END IF;
+    END;
+  END IF;
 
-  -- Cria a tabela vazia com a estrutura da query
-  -- DDL nao aceita bind variable (ORA-01027): a estrutura usa a query com os literais
-  EXECUTE IMMEDIATE q'[
-    CREATE TABLE {{tag_table_name}}
-      SEGMENT CREATION IMMEDIATE
-      ORGANIZATION HEAP
-      PCTFREE 0
-      INITRANS 1
-      TABLESPACE BDQ_001_DUUD
-      NOLOGGING
-      STORAGE (
-        BUFFER_POOL DEFAULT
-        FLASH_CACHE DEFAULT
-        CELL_FLASH_CACHE DEFAULT
+  -- Verifica se a tabela ja existe
+  SELECT COUNT(*) INTO v_tabela_existe
+  FROM USER_TABLES
+  WHERE TABLE_NAME = '{{tag_table_name}}';
+
+  -- Teste de estrutura: compara a tabela existente com a estrutura da query
+  IF v_tabela_existe = 1 THEN
+
+    -- Remove a tabela auxiliar de uma execucao interrompida (ignora se nao existir)
+    BEGIN
+      EXECUTE IMMEDIATE 'DROP TABLE {{tag_structure_table}} PURGE';
+    EXCEPTION
+      WHEN OTHERS THEN
+        IF SQLCODE != -942 THEN
+          RAISE;
+        END IF;
+    END;
+
+    -- Cria a tabela auxiliar vazia com a estrutura da query
+    EXECUTE IMMEDIATE q'[
+      CREATE TABLE {{tag_structure_table}}
+        TABLESPACE BDQ_001_DUUD
+        NOLOGGING
+      AS
+      SELECT *
+      FROM (
+        {{tag_query_ddl}}
       )
-      NOCOMPRESS
-      INMEMORY
-        MEMCOMPRESS FOR QUERY LOW
-        PRIORITY NONE
-        DISTRIBUTE AUTO FOR SERVICE DEFAULT
-        NO DUPLICATE
-      {{tag_partition_clause}}
-      NOCACHE
-      RESULT_CACHE (MODE DEFAULT)
-      PARALLEL
-      NOROWDEPENDENCIES
-      DISABLE ROW MOVEMENT
-      NO FLASHBACK ARCHIVE
-    AS
-    SELECT *
+      WHERE 1 = 0
+    ]';
+
+    -- Conta as colunas diferentes nos dois sentidos
+    SELECT COUNT(*) INTO v_diferencas
     FROM (
-      {{tag_query_ddl}}
-    )
-    WHERE 1 = 0
-  ]';
+      (
+        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
+        FROM USER_TAB_COLUMNS
+        WHERE TABLE_NAME = '{{tag_structure_table}}'
+        MINUS
+        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
+        FROM USER_TAB_COLUMNS
+        WHERE TABLE_NAME = '{{tag_table_name}}'
+      )
+      UNION ALL
+      (
+        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
+        FROM USER_TAB_COLUMNS
+        WHERE TABLE_NAME = '{{tag_table_name}}'
+        MINUS
+        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
+        FROM USER_TAB_COLUMNS
+        WHERE TABLE_NAME = '{{tag_structure_table}}'
+      )
+    );
+
+    -- Remove a tabela auxiliar
+    EXECUTE IMMEDIATE 'DROP TABLE {{tag_structure_table}} PURGE';
+
+    -- Tipo de particionamento da tabela existente
+    SELECT NVL(MAX(PARTITIONING_TYPE || '-' || SUBPARTITIONING_TYPE), 'NONE')
+    INTO v_particionamento
+    FROM USER_PART_TABLES
+    WHERE TABLE_NAME = '{{tag_table_name}}';
+
+    -- Mesma estrutura: esvazia a tabela; o TRUNCATE e recusado em tabela somente
+    -- leitura (ORA-12081)
+    IF v_diferencas = 0 AND v_particionamento = '{{tag_partition_type}}' THEN
+      EXECUTE IMMEDIATE 'ALTER TABLE {{tag_table_name}} READ WRITE';
+      EXECUTE IMMEDIATE 'TRUNCATE TABLE {{tag_table_name}} DROP ALL STORAGE';
+
+    -- Estrutura diferente: remove a tabela, que sera criada de novo
+    ELSE
+      EXECUTE IMMEDIATE 'DROP TABLE {{tag_table_name}} PURGE';
+      v_tabela_existe := 0;
+    END IF;
+
+  END IF;
+
+  -- Cria a tabela vazia com a estrutura da query, quando nao existe ou mudou
+  -- DDL nao aceita bind variable (ORA-01027): a estrutura usa a query com os literais
+  IF v_tabela_existe = 0 THEN
+    EXECUTE IMMEDIATE q'[
+      CREATE TABLE {{tag_table_name}}
+        SEGMENT CREATION IMMEDIATE
+        ORGANIZATION HEAP
+        PCTFREE 0
+        INITRANS 1
+        TABLESPACE BDQ_001_DUUD
+        NOLOGGING
+        STORAGE (
+          BUFFER_POOL DEFAULT
+          FLASH_CACHE DEFAULT
+          CELL_FLASH_CACHE DEFAULT
+        )
+        NOCOMPRESS
+        INMEMORY
+          MEMCOMPRESS FOR QUERY LOW
+          PRIORITY NONE
+          DISTRIBUTE AUTO FOR SERVICE DEFAULT
+          NO DUPLICATE
+        {{tag_partition_clause}}
+        NOCACHE
+        RESULT_CACHE (MODE DEFAULT)
+        PARALLEL
+        NOROWDEPENDENCIES
+        DISABLE ROW MOVEMENT
+        NO FLASHBACK ARCHIVE
+      AS
+      SELECT *
+      FROM (
+        {{tag_query_ddl}}
+      )
+      WHERE 1 = 0
+    ]';
+  END IF;
 
   -- Carrega a tabela com bind variables reais, associadas por posicao no USING
   -- O comentario PF_LINEAGE identifica o cursor em V$SQL para a auditoria
@@ -127,6 +256,15 @@ BEGIN
     )
   ]'
   {{tag_bind_using}};
+
+  -- Coleta, no mesmo bloco, os nos da auditoria que leem o cursor do INSERT em V$SQL:
+  -- por falta de memoria no shared pool, o cursor pode sair da V$SQL antes da leitura
+  -- pelo R. O plano (DBMS_XPLAN) vem por ultimo, como em DbAudit()
+  EXECUTE IMMEDIATE 'DELETE FROM PF_AUDIT_SNAPSHOT WHERE TAG_ID = :1' USING '{{tag_id}}';
+  GravarNoAuditoria('cursor_statistics', q'~{{tag_audit_cursor_statistics}}~');
+  GravarNoAuditoria('plan_operations', q'~{{tag_audit_plan_operations}}~');
+  GravarNoAuditoria('optimizer_environment', q'~{{tag_audit_optimizer_environment}}~');
+  GravarNoAuditoria('execution_plan', q'~{{tag_audit_execution_plan}}~');
 
   -- Confirma a carga direta
   -- O READ ONLY fica para DbCreateTableMemoryFromQuery(), depois da auditoria: o ALTER

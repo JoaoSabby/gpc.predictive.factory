@@ -1,0 +1,86 @@
+/*
+#' @title Macro que abre os detalhes das predições do modelo
+#'
+#' @description
+#' Cria ou recria a função `VW_ML_MODEL_PREDICTION`, uma macro SQL de tabela
+#' (`SQL_MACRO`, do tipo tabela, que é o padrão) usada como uma view com parâmetros, que
+#' devolve as predições de `ML_MODEL_PREDICTION` de um modelo e de um mês, com o JSON de
+#' `PREDICTION_DETAILS` aberto em colunas, inclusive a faixa de risco (RYG). É executada
+#' por `DeployOracle()` depois da cópia das linhas. O placeholder `{{tag_function_name}}`
+#' recebe o nome da função.
+#'
+#' @details
+#' Cada linha é a predição de um cliente por um modelo (`ID_ML_MODEL_REGISTRY`). O modelo
+#' é escolhido pelo target (`TARGET_MODEL`) e pelo horizonte de predição
+#' (`PREDICTION_HORIZON`) de `ML_MODEL_REGISTRY`, e o mês pelo `DATA_REFERENCIA` da
+#' predição. O cliente é opcional (`NULL` traz todos). As colunas do JSON são:
+#'
+#' | Coluna | Conteúdo |
+#' |---|---|
+#' | `TARGET_LEVEL` | nível de risco: 1 (verde), 2 (amarelo) ou 3 (vermelho) |
+#' | `TARGET_INDICATOR_RYG` | faixa de risco: `Verde`, `Amarelo` ou `Vermelho` |
+#' | `TARGET_MEDIAN_SIM` | mediana das probabilidades acima do limiar |
+#'
+#' O Oracle passa os parâmetros para o SQL gerado como bind variables:
+#'
+#' ```sql
+#' SELECT *
+#'   FROM VW_ML_MODEL_PREDICTION(:targetModel, :predictionHorizon, :dataReferencia,
+#'                               :sequenciaCliente)
+#'  WHERE TARGET_INDICATOR_RYG = 'Vermelho';
+#' ```
+#'
+#' Exige o privilégio `CREATE PROCEDURE` e Oracle 19.7 ou superior; a cláusula é
+#' escrita sem `(TABLE)`, como no manual do 19c. Um parâmetro de macro não é visível
+#' dentro de `WITH`, por isso a consulta não usa subconsulta fatorada.
+#'
+#' @references
+#' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/SQL_MACRO-clause.html
+#'
+#' Oracle. Database SQL Language Reference 19c: JSON_TABLE.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/JSON_TABLE.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Macro de tabela: predicoes de um modelo e de um mes, com os detalhes em colunas
+CREATE OR REPLACE FUNCTION {{tag_function_name}} (
+  p_target_model       VARCHAR2,
+  p_prediction_horizon NUMBER,
+  p_data_referencia    DATE,
+  p_sequencia_cliente  NUMBER DEFAULT NULL
+) RETURN CLOB SQL_MACRO IS
+BEGIN
+  -- Devolve o SQL da macro
+  RETURN q'~
+SELECT
+  p.ID_ML_MODEL_REGISTRY,
+  r.TARGET_MODEL,
+  r.PREDICTION_HORIZON,
+  p.ID_ML_FEATURE_GENERATION,
+  p.DATA_REFERENCIA,
+  p.SEQUENCIA_CLIENTE,
+  p.PREDICTION_VALUE,
+  p.PREDICTION_CLASS,
+  d.TARGET_LEVEL,
+  d.TARGET_INDICATOR_RYG,
+  d.TARGET_MEDIAN_SIM
+FROM ML_MODEL_PREDICTION p
+JOIN ML_MODEL_REGISTRY r
+  ON r.ID_ML_MODEL_REGISTRY = p.ID_ML_MODEL_REGISTRY
+OUTER APPLY JSON_TABLE(
+  p.PREDICTION_DETAILS, '$'
+    COLUMNS (
+      TARGET_LEVEL                            NUMBER          PATH '$.TARGET_LEVEL',
+      TARGET_INDICATOR_RYG                    VARCHAR2(8)     PATH '$.TARGET_INDICATOR_RYG',
+      TARGET_MEDIAN_SIM                       NUMBER          PATH '$.TARGET_MEDIAN_SIM'
+    )
+) d
+WHERE r.TARGET_MODEL = p_target_model
+  AND r.PREDICTION_HORIZON = p_prediction_horizon
+  AND p.DATA_REFERENCIA = p_data_referencia
+  AND (p_sequencia_cliente IS NULL OR p.SEQUENCIA_CLIENTE = p_sequencia_cliente)~';
+END;

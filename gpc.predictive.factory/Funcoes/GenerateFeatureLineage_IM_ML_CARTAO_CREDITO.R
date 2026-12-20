@@ -46,7 +46,7 @@
 #' As datas e janelas do contexto formam a tibble `bindVariables`, declarada como
 #' variáveis do bloco PL/SQL de cada CTAS (`DbDeclareBindVariable()`). Na consulta, cada
 #' data é referenciada por `DbBindVariables()`, de modo que o texto SQL renderizado pelo R
-#' (e o seu `query_sha256`) é o mesmo em todos os meses; apenas os valores declarados
+#' é o mesmo em todos os meses; apenas os valores declarados
 #' mudam.
 #'
 #' A tabela contém apenas clientes com pelo menos uma das condições. Clientes ausentes da
