@@ -7,7 +7,8 @@
 #'   bindVariables = tibble(),
 #'   gatherStats = FALSE,
 #'   nThreadsInsert = 4L,
-#'   cleanTMP = FALSE
+#'   cleanTMP = FALSE,
+#'   bindVariablesLiteral = TRUE
 #' )
 #'
 #' @description
@@ -41,10 +42,14 @@
 #'     ocorrência de placeholder, na ordem do texto, e a query da estrutura da tabela, com os
 #'     literais no lugar dos placeholders (`DbRenderBindVariables()`).
 #' 1. Executa o template `oracle_create_table_inmemory_from_query.sql` por
-#'     `DbExecuteTemplate()`: cria a tabela vazia (`CREATE TABLE ... WHERE 1 = 0`) e a
-#'     carrega por `INSERT /*+ APPEND */ ... USING`, com as bind variables.
+#'     `DbExecuteTemplate()`. Se a tabela já existe com a mesma estrutura (colunas,
+#'     tipos, tamanhos e particionamento), ela é esvaziada por `TRUNCATE`; se não existe
+#'     ou mudou, é removida e criada vazia (`CREATE TABLE ... WHERE 1 = 0`). Em seguida,
+#'     é carregada por `INSERT /*+ APPEND */ ... USING`, com as bind variables.
 #' 1. Coleta a auditoria por `DbAudit()`, que inclui o nó `query` com o texto
-#'     renderizado, o resumo SHA-256 e os parâmetros do template.
+#'     renderizado, o resumo SHA-256 e os parâmetros do template. Com
+#'     `bindVariablesLiteral = TRUE`, o texto guardado traz os valores das bind
+#'     variables como literais; com `FALSE`, traz os placeholders `:nome`.
 #' 1. Torna a tabela somente leitura (`ALTER TABLE ... READ ONLY`), depois da
 #'     auditoria, pois o `ALTER` invalida o cursor do `INSERT`.
 #' 1. Opcionalmente, coleta estatísticas e remove as tabelas temporárias
@@ -105,6 +110,10 @@
 #'   (padrão: `4L`), substituído por um `PARALLEL` vindo de \code{\link{DbHints}}.
 #' @param cleanTMP Valor lógico; quando `TRUE` e a tabela não é temporária, remove
 #'   da memória as tabelas com prefixo `IM_TMP` (padrão: `FALSE`).
+#' @param bindVariablesLiteral Valor lógico; quando `TRUE`, o SQL guardado na
+#'   auditoria (`query_text`) traz os valores das bind variables como literais; quando
+#'   `FALSE`, traz os placeholders `:nome` (padrão: `TRUE`). A carga usa as bind
+#'   variables nos dois casos.
 #'
 #' @returns Retorna invisivelmente um objeto da classe `json` (`jsonlite`) com a
 #'   auditoria da carga, no formato de um item de `steps` do contrato
@@ -149,7 +158,8 @@ DbCreateTableMemoryFromQuery <- function(
     bindVariables = tibble(),
     gatherStats = FALSE,
     nThreadsInsert = 4L,
-    cleanTMP = FALSE
+    cleanTMP = FALSE,
+    bindVariablesLiteral = TRUE
 ){
 
   # Nome da tabela em maiusculas
@@ -179,7 +189,10 @@ DbCreateTableMemoryFromQuery <- function(
 
   # Clausula de particionamento conforme as colunas da query
   # Com DATA_REFERENCIA e SEQUENCIA_CLIENTE: range mensal e subparticao hash
+  # O tipo de particionamento, como em USER_PART_TABLES, entra no teste de estrutura
+  tipoParticao <- "NONE"
   if(possui_DATA_REFERENCIA && possui_SEQUENCIA_CLIENTE){
+    tipoParticao <- "RANGE-HASH"
     clausulaParticao <- glue::glue("
       PARTITION BY RANGE (DATA_REFERENCIA) INTERVAL (NUMTOYMINTERVAL(1, 'MONTH'))
       SUBPARTITION BY HASH (SEQUENCIA_CLIENTE) SUBPARTITIONS 16 (
@@ -189,6 +202,7 @@ DbCreateTableMemoryFromQuery <- function(
 
   # Somente DATA_REFERENCIA: range mensal por intervalo
   } else if(possui_DATA_REFERENCIA){
+    tipoParticao <- "RANGE-NONE"
     clausulaParticao <- glue::glue("
       PARTITION BY RANGE (DATA_REFERENCIA) INTERVAL (NUMTOYMINTERVAL(1, 'MONTH')) (
         PARTITION P_INICIAL VALUES LESS THAN (TO_DATE('2000-01-01', 'YYYY-MM-DD'))
@@ -197,6 +211,7 @@ DbCreateTableMemoryFromQuery <- function(
 
   # Somente SEQUENCIA_CLIENTE: hash, para partition-wise joins
   } else if(possui_SEQUENCIA_CLIENTE){
+    tipoParticao <- "HASH-NONE"
     clausulaParticao <- "PARTITION BY HASH (SEQUENCIA_CLIENTE) PARTITIONS 16"
 
   # Sem as colunas de particionamento
@@ -286,7 +301,9 @@ DbCreateTableMemoryFromQuery <- function(
     tag_bind_using = bindVariablesUsing,
     tag_parallel_degree = nThreadsInsert,
     tag_hints = blocoHintsCtas,
-    tag_partition_clause = clausulaParticao
+    tag_partition_clause = clausulaParticao,
+    tag_partition_type = tipoParticao,
+    tag_structure_table = stringr::str_sub(stringr::str_c("S_", nomeTabela), 1L, 128L)
   )
 
   # Cria e carrega a tabela pelo template PL/SQL
@@ -295,15 +312,22 @@ DbCreateTableMemoryFromQuery <- function(
     tagsTemplate = tagsTemplate
   )
 
+  # SQL guardado na auditoria: com os valores das bind variables como literais ou com
+  # os placeholders, conforme bindVariablesLiteral
+  queryAuditoria <- queryConteudo
+  if(isTRUE(bindVariablesLiteral)){
+    queryAuditoria <- queryDdl
+  }
+
   # Coleta a auditoria da carga
-  # O no query registra o SQL renderizado no R, seu resumo SHA-256 e os
-  # parametros do template, inclusive as variaveis do bloco PL/SQL
+  # O no query registra o SQL, seu resumo SHA-256 e os parametros do template,
+  # inclusive as variaveis do bloco PL/SQL
   resultLineage <- DbAudit(
     tagId = tagId,
     nomeTabela = nomeTabela,
     query = list(
-      query_text = queryConteudo,
-      query_sha256 = digest::digest(enc2utf8(queryConteudo), algo = "sha256", serialize = FALSE),
+      query_text = queryAuditoria,
+      query_sha256 = digest::digest(enc2utf8(queryAuditoria), algo = "sha256", serialize = FALSE),
       template_parameters = list(
         table_name = as.character(nomeTabela),
         parallel_degree = as.character(nThreadsInsert),

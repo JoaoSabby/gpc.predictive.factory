@@ -158,12 +158,13 @@ Três mecanismos garantem rastreabilidade e reprodutibilidade:
   bloco PL/SQL da carga com o tipo de cada valor (`DbDeclareBindVariable()`). Na
   consulta, `DbBindVariables("dataFeatures")` gera o placeholder `:dataFeatures`, que o
   `INSERT` da carga associa à variável pelo `USING` do `EXECUTE IMMEDIATE`. O texto SQL
-  enviado ao Oracle, e o seu SHA-256, é o mesmo em todos os meses; o valor chega ao
-  otimizador como bind variable. Só o `CREATE TABLE` da estrutura vazia recebe os
-  literais (@tbl-literais), pois DDL não aceita bind variable. A bind variable não evita o
-  hard parse (nova análise do SQL com novo plano): o `DROP`, o `CREATE` e o `READ ONLY` da
-  tabela invalidam o cursor do `INSERT` a cada execução. Ela garante o texto igual entre
-  meses, o valor real para o otimizador (bind peeking) e o rastro do SQL em `V$SQL`.
+  enviado ao Oracle é o mesmo em todos os meses; o valor chega ao otimizador como bind
+  variable. Só o `CREATE TABLE` da estrutura vazia recebe os literais (@tbl-literais),
+  pois DDL não aceita bind variable. Quando a tabela já existe com a mesma estrutura,
+  ela é esvaziada por `TRUNCATE` em vez de recriada; o `TRUNCATE` e o `READ ONLY` também
+  invalidam o cursor do `INSERT`, que tem hard parse a cada execução, com o valor real do
+  mês (bind peeking). O SQL guardado na auditoria traz os valores como literais
+  (`bindVariablesLiteral = TRUE`, padrão) ou os placeholders (`FALSE`).
 - **Auditoria por carga:** `DbCreateTableMemoryFromQuery()` insere no comentário
   `/* PF_LINEAGE: ... */` do `INSERT` uma tag fixa da lineage (pasta base do projeto e nome da tabela, como
   `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`), cria e carrega a tabela e devolve o
