@@ -67,7 +67,7 @@
 ConvertTuneHistoryXGBoost <- function(history, params, nrounds = 2000L){
   ## Conversao vetorizada
   # Um candidato por linha, na escala do XGBoost
-  candidatos <- data.frame(
+  candidatos <- tibble::tibble(
     candidate_id = as.integer(history$Round),
     objective = "binary:logistic",
     eta = 10^history$learning_rate_log10,

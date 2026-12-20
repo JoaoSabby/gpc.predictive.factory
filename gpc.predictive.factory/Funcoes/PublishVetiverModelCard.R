@@ -106,7 +106,7 @@
 #' @importFrom bit64 as.integer64
 #' @importFrom DBI dbGetQuery
 #' @importFrom stringi stri_replace_all_regex
-#' @importFrom stringr str_c str_pad
+#' @importFrom stringr str_pad
 #' @importFrom glue glue glue_data
 #' @importFrom pins board_folder
 #' @importFrom rmarkdown pdf_document render
@@ -164,10 +164,10 @@ PublishVetiverModelCard <- function(
     prevalence_test = prevalenciaTeste
   ))
   textoQuatroCasas <- stats::setNames(
-    stringr::str_c(
-      metricasQuatroCasas %/% 10000, ".",
-      stringr::str_pad(metricasQuatroCasas %% 10000, width = 4L, pad = "0")
-    ),
+    as.character(glue::glue(
+      "{metricasQuatroCasas %/% 10000}.",
+      "{stringr::str_pad(metricasQuatroCasas %% 10000, width = 4L, pad = '0')}"
+    )),
     names(metricasQuatroCasas)
   )
   # Lift da PR AUC com uma casa decimal
@@ -187,7 +187,7 @@ PublishVetiverModelCard <- function(
     threshold = GetOption("predy_positive_class_threshold"),
     prevalence_train = textoQuatroCasas[["prevalence_train"]],
     prevalence_test = textoQuatroCasas[["prevalence_test"]],
-    pr_auc_lift = stringr::str_c(liftUmaCasa %/% 10, ".", liftUmaCasa %% 10),
+    pr_auc_lift = as.character(glue::glue("{liftUmaCasa %/% 10}.{liftUmaCasa %% 10}")),
     n_train = contagens[1L],
     n_test = contagens[2L],
     n_features = nrow(featureImportance),

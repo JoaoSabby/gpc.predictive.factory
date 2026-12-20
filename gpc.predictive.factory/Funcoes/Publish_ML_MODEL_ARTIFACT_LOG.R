@@ -84,7 +84,7 @@ Publish_ML_MODEL_ARTIFACT_LOG <- function(modelRunConfig, modelRegistry = 0L){
   ambiente <- c(
     list(
       platform = unclass(ambiente$SessionInfo$platform),
-      packages = as.data.frame(ambiente$SessionInfo$packages)
+      packages = tibble::as_tibble(ambiente$SessionInfo$packages)
     ),
     ambiente[setdiff(names(ambiente), c("SessionInfo", "PlatformInfo"))]
   )

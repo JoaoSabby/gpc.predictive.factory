@@ -77,13 +77,9 @@ if(rstudioapi::isAvailable()){
     fileTempRenviron <- tempfile(pattern = "env_dump_", fileext = ".Renviron")
 
     # Monta comando bash ativando auto-export (set -a) e suprimindo o banner hpc
-    comandoDump <- sprintf(
-      paste0(
-        "bash -c 'set -a; source %s >/dev/null 2>&1; ",
-        "export -p | sed -E \"s/^declare -x //; s/^export //\" > %s'"
-      ),
-      shQuote(scriptBashHPC),
-      shQuote(fileTempRenviron)
+    comandoDump <- glue::glue(
+      "bash -c 'set -a; source {shQuote(scriptBashHPC)} >/dev/null 2>&1; ",
+      "export -p | sed -E \"s/^declare -x //; s/^export //\" > {shQuote(fileTempRenviron)}'"
     )
 
     # Executa a extracao no sistema operacional gerando o arquivo formatado

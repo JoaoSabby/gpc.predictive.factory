@@ -123,7 +123,7 @@ Publish_ML_MODEL_ARTIFACT <- function(
 ){
   ## Metricas de desempenho
   # Associacao das metricas aos metodos de ML_LIBRARY_METHOD
-  mapaMetricas <- data.frame(
+  mapaMetricas <- tibble::tibble(
     METRIC = c("pr_auc", "roc_auc", "sens", "spec", "accuracy"),
     id_ml_library_method = 2:6,
     metric_description = c("PR_AUC", "ROC_AUC", "SENSITIVITY", "SPECIFICITY", "ACCURACY")
@@ -133,7 +133,7 @@ Publish_ML_MODEL_ARTIFACT <- function(
   metricasContrato <- merge(mapaMetricas, performanceMetrics, by = "METRIC")
   conteudoDesempenho <- list(
     threshold = GetOption("predy_positive_class_threshold"),
-    metrics = data.frame(
+    metrics = tibble::tibble(
       id_ml_library_method = metricasContrato$id_ml_library_method,
       metric_description = metricasContrato$metric_description,
       metric_value = as.numeric(metricasContrato$ESTIMATE)

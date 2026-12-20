@@ -30,7 +30,7 @@
 #' ```{mermaid}
 #' flowchart LR
 #'   A[(im.SPLIT_SET)] -- "SELECT projection_sql WHERE condicao" --> B[DuckDB]
-#'   B -- "Arrow RecordBatch" --> C[R data.frame]
+#'   B -- "Arrow RecordBatch" --> C[tibble]
 #'   C --> D[xgb.DMatrix]
 #' ```
 #'
@@ -108,9 +108,9 @@ FetchModelMatrix <- function(
     "),
     arrow = TRUE
   )
-  # Libera o resultado ao final e converte o lote Arrow em data frame
+  # Libera o resultado ao final e converte o lote Arrow em tibble
   on.exit(DBI::dbClearResult(resultado), add = TRUE)
-  dados <- as.data.frame(duckdb::duckdb_fetch_arrow(resultado))
+  dados <- dplyr::collect(duckdb::duckdb_fetch_arrow(resultado))
 
   ## Separacao de features e chaves
   # Features na ordem da projecao e cada chave como vetor
