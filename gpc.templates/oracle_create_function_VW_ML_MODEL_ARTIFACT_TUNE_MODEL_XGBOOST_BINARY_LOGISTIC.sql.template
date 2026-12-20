@@ -82,8 +82,6 @@ CROSS APPLY JSON_TABLE(
         MIN_CHILD_WEIGHT                        NUMBER          PATH '$.min_child_weight',
         SUBSAMPLE                               NUMBER          PATH '$.subsample',
         COLSAMPLE_BYTREE                        NUMBER          PATH '$.colsample_bytree',
-        COLSAMPLE_BYLEVEL                       NUMBER          PATH '$.colsample_bylevel',
-        COLSAMPLE_BYNODE                        NUMBER          PATH '$.colsample_bynode',
         GAMMA                                   NUMBER          PATH '$.gamma',
         LAMBDA                                  NUMBER          PATH '$.lambda',
         ALPHA                                   NUMBER          PATH '$.alpha',

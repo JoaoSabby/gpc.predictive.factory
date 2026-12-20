@@ -72,9 +72,6 @@ CROSS APPLY JSON_TABLE(
     COLUMNS (
       TARGET_SEQ                              FOR ORDINALITY,
       TARGET_NAME                             VARCHAR2(4000)  PATH '$.name',
-      TARGET_TYPE                             VARCHAR2(4000)  PATH '$.type',
-      TARGET_PARENT                           VARCHAR2(4000)  PATH '$.parent',
-      TARGET_BRANCHES                         NUMBER          PATH '$.branches',
       TARGET_PROGRESS                         VARCHAR2(4000)  PATH '$.progress'
     )
 ) j

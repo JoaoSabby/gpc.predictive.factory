@@ -73,6 +73,7 @@ CROSS APPLY JSON_TABLE(
       TELEMETRY_TIMESTAMP                     VARCHAR2(4000)  PATH '$.timestamp',
       NESTED PATH '$.metrics.nodes[*]' COLUMNS (
         SAMPLE_SEQ                              FOR ORDINALITY,
+        SAMPLE_NAME                             VARCHAR2(4000)  PATH '$.name',
         SAMPLE_VERSION                          VARCHAR2(4000)  PATH '$.version',
         SAMPLE_PHASE                            VARCHAR2(4000)  PATH '$.phase',
         SAMPLE_PID                              NUMBER          PATH '$.pid',
