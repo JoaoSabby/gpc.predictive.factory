@@ -102,7 +102,7 @@ BuildArtifactMetadata <- function(
   ## Integridade e instante
   # Resumo SHA-256 do conteudo e data no formato RFC 3339
   hash <- digest::digest(contentBytes, algo = "sha256", serialize = FALSE)
-  agora <- sub("(\\d{2})(\\d{2})$", "\\1:\\2", format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"))
+  agora <- stringi::stri_datetime_format(Sys.time(), "yyyy-MM-dd'T'HH:mm:ssxxx")
 
   ## Componentes CycloneDX
   # Versoes dos pacotes lidas na execucao

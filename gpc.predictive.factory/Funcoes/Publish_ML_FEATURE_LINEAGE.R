@@ -29,7 +29,7 @@
 #'
 #' A tabela final da lineage é sempre o último item de `steps`. O conteúdo valida
 #' contra o `payload_schema` do contrato `GENERATE_FEATURE_LINEAGE` (cada item com
-#' `tag_id` no padrão `^CTAS_[A-Z0-9]{8}$`).
+#' `tag_id` no padrão `^[A-Z][A-Z0-9_]{0,127}$`).
 #'
 #' O `LINEAGE_CONTRACT` segue o evento de execução do OpenLineage (`RunEvent`), com a
 #' tabela de saída e as facetas do contexto (data de referência e janelas).
@@ -129,7 +129,7 @@ Publish_ML_FEATURE_LINEAGE <- function(
   contratoLineage <- jsonlite::toJSON(
     x = list(
       eventType = "COMPLETE",
-      eventTime = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
+      eventTime = stringi::stri_datetime_format(Sys.time(), "yyyy-MM-dd'T'HH:mm:ssxxx"),
       producer = "urn:predictive-factory:producer:r-predictive-factory",
       schemaURL = "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
       job = list(namespace = "predictive_factory", name = tolower(lineageName)),

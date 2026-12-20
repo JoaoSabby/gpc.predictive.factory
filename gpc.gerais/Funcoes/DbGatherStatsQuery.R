@@ -36,7 +36,7 @@ DbGatherStatsQuery <- function(query){
   
   # Gera um sufixo temporal isolado para o nome da tarefa de tuning
   # mitigando conflitos de nomenclatura em execucoes simultaneas.
-  taskSuffix <- format(Sys.time(), "%Y%m%d_%H%M%S")
+  taskSuffix <- stringi::stri_datetime_format(Sys.time(), "yyyyMMdd_HHmmss")
   
   # O bloco sql aciona o limite maximo de permutacoes para a sessao,
   # forcando a avaliacao de todas as ordens de juncoes disponiveis, e

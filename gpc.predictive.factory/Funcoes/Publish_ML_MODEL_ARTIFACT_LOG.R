@@ -93,7 +93,7 @@ Publish_ML_MODEL_ARTIFACT_LOG <- function(modelRunConfig, modelRegistry = 0L){
   arquivosTelemetria <- list.files(modelRunConfig$paths$logsTelemetryPath, full.names = TRUE)
   arquivosTelemetria <- arquivosTelemetria[file.size(arquivosTelemetria) > 0]
   telemetria <- list(
-    timestamp = sub("(\\d{2})(\\d{2})$", "\\1:\\2", format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")),
+    timestamp = stringi::stri_datetime_format(Sys.time(), "yyyy-MM-dd'T'HH:mm:ssxxx"),
     metrics = list(nodes = do.call(rbind, lapply(arquivosTelemetria, autometric::log_read)))
   )
 

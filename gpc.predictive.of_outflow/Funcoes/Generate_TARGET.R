@@ -38,8 +38,8 @@
 #' bloco PL/SQL do CTAS, por `DbBindVariables()`, e não como literais montados no R.
 #'
 #' É chamada pelo node `table_TARGET` de `BuildPipelineHistoricalData()`,
-#' na Predictive Factory. Cada learning task define a sua `Generate_TARGET()`; é a única
-#' função do pipeline que pertence à learning task, e não à Predictive Factory.
+#' na Predictive Factory. Cada learning task define a sua `Generate_TARGET()`, a função
+#' obrigatória da learning task; `Filter_PREDICTION()` é a única outra, opcional.
 #'
 #' @section Estrutura da Função:
 #' `r flow_embed(flow_view(Generate_TARGET, prefix = "##", code = FALSE,

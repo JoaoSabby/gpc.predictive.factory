@@ -1,0 +1,136 @@
+/*
+#' @title Template PL/SQL de criação e carga de tabelas Oracle In-Memory
+#'
+#' @description
+#' Bloco PL/SQL anônimo que remove a tabela, se existir, cria a tabela vazia com
+#' população In-Memory e a carrega por `INSERT` com o hint `APPEND` com bind variables reais.
+#' É executado por `DbCreateTableMemoryFromQuery()` por meio de `DbExecuteTemplate()`.
+#'
+#' @details
+#' Placeholders substituídos por `TemplateRender()`:
+#'
+#' | Placeholder | Conteúdo |
+#' |---|---|
+#' | `{{tag_qb_name}}` | hint `QB_NAME(PF_LINEAGE)`, que marca o `SELECT` de toda carga de lineage no hint report e no outline (nome de query block com até 20 caracteres) |
+#' | `{{tag_id}}` | tag fixa da lineage, no comentário `/* PF_LINEAGE: ... */` do `INSERT`, que identifica o cursor em `V$SQL` |
+#' | `{{tag_table_name}}` | nome da tabela, com prefixo `IM_` |
+#' | `{{tag_query_content}}` | SQL renderizado da query, com os placeholders `:nome` |
+#' | `{{tag_query_ddl}}` | a mesma query com os literais no lugar dos placeholders |
+#' | `{{tag_bind_variables}}` | declarações tipadas das variáveis do bloco PL/SQL |
+#' | `{{tag_bind_using}}` | cláusula `USING` com as variáveis, uma por ocorrência de placeholder, na ordem do texto |
+#' | `{{tag_parallel_degree}}` | grau `nThreadsInsert`, registrado no comentário do bloco |
+#' | `{{tag_hints}}` | hints do `SELECT`: `PARALLEL` e os hints de `DbHints()` |
+#' | `{{tag_partition_clause}}` | cláusula de particionamento |
+#'
+#' Etapas:
+#'
+#' 1. Remoção da tabela, ignorando o erro ORA-00942 (tabela inexistente).
+#' 1. Criação da tabela vazia por `CREATE TABLE ... AS SELECT ... WHERE 1 = 0`. O
+#'    Oracle não aceita bind variable em DDL (ORA-01027); por isso a estrutura usa a
+#'    query com os literais, sem ler dados.
+#' 1. Carga por `INSERT` com os hints `APPEND` e `ENABLE_PARALLEL_DML`, executado por
+#'    `EXECUTE IMMEDIATE ... USING`. Em SQL dinâmico, o `USING` associa os valores por
+#'    posição: um argumento por ocorrência de placeholder, na ordem do texto. O texto do
+#'    `INSERT` não contém valores e é o mesmo em qualquer data de referência. O
+#'    `EXECUTE IMMEDIATE` mantém o bind peeking; o `DBMS_SQL` o desliga
+#'    (`OPT_PARAM('_optim_peek_user_binds' 'false')`), o que piora a estimativa de linhas.
+#' 1. `COMMIT` da carga direta. O `ALTER TABLE ... READ ONLY` é executado por
+#'    `DbCreateTableMemoryFromQuery()` depois da auditoria, pois invalida o cursor do
+#'    `INSERT` e o retira da `V$SQL`.
+#'
+#' A tabela é criada sem log (`NOLOGGING`) e com `INMEMORY MEMCOMPRESS FOR QUERY LOW
+#' PRIORITY NONE`, populada no primeiro acesso. A remoção e a criação da tabela invalidam
+#' o cursor do `INSERT`, que é analisado de novo (hard parse) a cada execução; a bind
+#' variable mantém o texto estável e entrega o valor ao otimizador por bind peeking.
+#'
+#' @references
+#' Oracle. Database SQL Language Reference 19c: CREATE TABLE.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CREATE-TABLE.html
+#'
+#' Oracle. Database In-Memory Guide 19c.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/inmem/index.html
+#'
+#' Oracle. Database PL/SQL Language Reference 19c: EXECUTE IMMEDIATE Statement.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+/*
+  {{tag_qb_name}}
+  {{tag_id}}
+  {{tag_table_name}}
+  {{tag_parallel_degree}}
+  {{tag_hints}}
+*/
+DECLARE
+  {{tag_bind_variables}}
+BEGIN
+
+  -- Remove a tabela (ignora se nao existir)
+  BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE {{tag_table_name}} PURGE';
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF SQLCODE != -942 THEN
+        RAISE;
+      END IF;
+  END;
+
+  -- Cria a tabela vazia com a estrutura da query
+  -- DDL nao aceita bind variable (ORA-01027): a estrutura usa a query com os literais
+  EXECUTE IMMEDIATE q'[
+    CREATE TABLE {{tag_table_name}}
+      SEGMENT CREATION IMMEDIATE
+      ORGANIZATION HEAP
+      PCTFREE 0
+      INITRANS 1
+      TABLESPACE BDQ_001_DUUD
+      NOLOGGING
+      STORAGE (
+        BUFFER_POOL DEFAULT
+        FLASH_CACHE DEFAULT
+        CELL_FLASH_CACHE DEFAULT
+      )
+      NOCOMPRESS
+      INMEMORY
+        MEMCOMPRESS FOR QUERY LOW
+        PRIORITY NONE
+        DISTRIBUTE AUTO FOR SERVICE DEFAULT
+        NO DUPLICATE
+      {{tag_partition_clause}}
+      NOCACHE
+      RESULT_CACHE (MODE DEFAULT)
+      PARALLEL
+      NOROWDEPENDENCIES
+      DISABLE ROW MOVEMENT
+      NO FLASHBACK ARCHIVE
+    AS
+    SELECT *
+    FROM (
+      {{tag_query_ddl}}
+    )
+    WHERE 1 = 0
+  ]';
+
+  -- Carrega a tabela com bind variables reais, associadas por posicao no USING
+  -- O comentario PF_LINEAGE identifica o cursor em V$SQL para a auditoria
+  EXECUTE IMMEDIATE q'[
+    INSERT /*+ APPEND ENABLE_PARALLEL_DML */ INTO {{tag_table_name}}
+    /* PF_LINEAGE: {{tag_id}} */
+    SELECT
+      /*+ {{tag_qb_name}} {{tag_hints}} */ *
+    FROM (
+      {{tag_query_content}}
+    )
+  ]'
+  {{tag_bind_using}};
+
+  -- Confirma a carga direta
+  -- O READ ONLY fica para DbCreateTableMemoryFromQuery(), depois da auditoria: o ALTER
+  -- TABLE invalida o cursor do INSERT, que sairia da V$SQL antes da leitura
+  COMMIT;
+
+END;

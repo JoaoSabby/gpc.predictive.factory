@@ -73,7 +73,7 @@ ShowStartupBanner <- function(modelRunConfig){
     "\f",
     cli::rule(
       left = stringr::str_c("🚀", "  ", cli::style_bold("IGNIÇÃO DO MOTOR PREDITIVO")),
-      right = stringr::str_c("▶️", "  PID ", Sys.getpid(), " | ", format(Sys.time(), "%d/%m/%Y - %H:%M")),
+      right = stringr::str_c("▶️", "  PID ", Sys.getpid(), " | ", stringi::stri_datetime_format(Sys.time(), "dd/MM/yyyy - HH:mm")),
       line = "█",
       col = "white",
       line_col = "orange",

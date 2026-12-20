@@ -1,35 +1,43 @@
-#' @title Referência a variável do bloco PL/SQL em consultas dbplyr
+#' @title Bind variable do Oracle em consultas dbplyr
 #'
 #' @usage
 #' DbBindVariables(bindVariable)
 #'
 #' @description
-#' Insere, numa consulta dbplyr, a referência a uma variável declarada no bloco PL/SQL do
-#' CTAS por `DbDeclareBindVariable()`. O SQL renderizado fica idêntico entre execuções, e
-#' o valor entra somente na declaração da variável.
+#' Insere, numa consulta dbplyr, o placeholder `:bindVariable` de uma bind variable do
+#' Oracle. O valor fica fora do texto SQL: `DbCreateTableMemoryFromQuery()` declara a
+#' variável no bloco PL/SQL (`DbDeclareBindVariable()`) e a associa ao placeholder pela
+#' cláusula `USING` do `EXECUTE IMMEDIATE` que carrega a tabela.
 #'
 #' @details
-#' O template do CTAS guarda o comando em um literal `q'[ ... ]'`. A expressão devolvida
-#' fecha esse literal, concatena a variável e abre um novo literal:
-#' `]' || "variavel" || q'[`. Como a variável contém o texto do literal SQL já tipado
-#' (por exemplo, `DATE '2026-06-01'` ou `6`), a expressão não acrescenta apóstrofos.
+#' O texto SQL enviado ao Oracle é o mesmo em qualquer data de referência, e o valor
+#' chega ao otimizador como bind variable (visível em `V$SQL_BIND_CAPTURE`). Onde o
+#' Oracle não aceita bind variable, como no `CREATE TABLE ... AS SELECT` que define a
+#' estrutura vazia da tabela (ORA-01027), `DbRenderBindVariables()` troca o
+#' placeholder pelo literal do valor.
 #'
-#' @param bindVariable Caractere com o nome da variável declarada no bloco PL/SQL.
+#' @param bindVariable Caractere com o nome da variável, igual ao nome da coluna em
+#'   `bindVariables` de `DbCreateTableMemoryFromQuery()`.
 #'
-#' @returns Objeto `sql` do dbplyr com a expressão de concatenação.
+#' @returns Objeto `sql` do dbplyr com o placeholder `:bindVariable`.
 #'
-#' @seealso \code{\link{DbDeclareBindVariable}}, \code{\link{DbCreateTableMemoryFromQuery}}
+#' @seealso \code{\link{DbDeclareBindVariable}}, \code{\link{DbRenderBindVariables}},
+#'   \code{\link{DbCreateTableMemoryFromQuery}}
 #'
 #' @references
-#' Oracle. PL/SQL Language Reference 19c: Literals (q-quoted strings).
-#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/plsql-language-fundamentals.html
+#' Oracle. Database PL/SQL Language Reference 19c: EXECUTE IMMEDIATE Statement.
+#' https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/EXECUTE-IMMEDIATE-statement.html
 #'
 #' @importFrom dbplyr sql
 #'
 #' @export
 DbBindVariables <- function(bindVariable) {
-  # Fecha o literal q'[...]', concatena a variavel PL/SQL e reabre o literal
-  sql(paste0("]' || \"", bindVariable, "\" || q'["))
+
+  # Placeholder da bind variable, associado ao valor pelo USING do EXECUTE IMMEDIATE
+  placeholder <- sql(paste0(":", bindVariable))
+
+  # Retorna o placeholder
+  return(placeholder)
 }
 ####
 ## Fim

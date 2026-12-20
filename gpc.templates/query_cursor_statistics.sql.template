@@ -8,8 +8,8 @@
 #'
 #' @details
 #' Entrada: o placeholder `{{tag_id}}`, substituído antes da execução pelo
-#' identificador inserido no hint `QB_NAME` do CTAS. O cursor é localizado em
-#' `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 1` (`CREATE TABLE`).
+#' identificador inserido no comentário `PF_LINEAGE` do `INSERT` da carga. O cursor é localizado em
+#' `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 2` (`INSERT` da carga).
 #'
 #' Havendo mais de um cursor com a tag, é usado o de execução mais recente
 #' (`LAST_ACTIVE_TIME`).
@@ -38,11 +38,11 @@
 #' {{< include /docs/authors.qmd >}}
 */
 WITH alvo AS (
-  -- Localiza o cursor do CTAS pela tag unica da execucao
+  -- Localiza o cursor do INSERT da carga pela tag do comentario PF_LINEAGE
   SELECT sql_id, child_number
     FROM v$sql
-   WHERE command_type = 1
-     AND sql_fulltext LIKE '%QB_NAME({{tag_id}})%'
+   WHERE command_type = 2
+     AND sql_fulltext LIKE '%PF_LINEAGE: {{tag_id}} */%'
    ORDER BY last_active_time DESC
    FETCH FIRST 1 ROW ONLY
 )

@@ -47,7 +47,7 @@
 #' mudam.
 #'
 #' A data de referência entra na expressão da idade por `DbBindVariables("dataFeatures")`,
-#' concatenada ao texto SQL do CTAS como variável declarada no bloco PL/SQL.
+#' associada como bind variable no `INSERT` da carga.
 #'
 #' @section Estrutura da Função:
 #' `r flow_embed(flow_view(GenerateFeatureLineage_IM_ML_CLIENTE,

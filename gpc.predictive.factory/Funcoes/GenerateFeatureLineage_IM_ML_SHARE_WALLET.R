@@ -4,12 +4,12 @@
 #' GenerateFeatureLineage_IM_ML_SHARE_WALLET(
 #'   tabelaClientesValidos = "IM_ML_CLIENTES_VALIDOS_TREINO",
 #'   sufixoTabela = "TREINO",
-#'   dataFeatures = ymd("2025-11-01"),
+#'   dataFeatures,
 #'   summaryWindow = 6L,
 #'   landmarkWindow = 36L,
-#'   dataFeaturesSummary = ymd("2025-06-01"),
-#'   dataFeaturesSnapshot = ymd("2025-11-01"),
-#'   dataFeaturesLandmark = ymd("2022-12-01"),
+#'   dataFeaturesSummary,
+#'   dataFeaturesSnapshot,
+#'   dataFeaturesLandmark,
 #'   featureGenerationProcessed = FALSE
 #' )
 #'
@@ -146,8 +146,8 @@
 #' @param sufixoTabela Vetor de caracteres; o primeiro elemento, em maiúsculas, compõe o
 #'   nome da tabela de saída, como `"TREINO"` ou `"PREDICAO"`. Valor padrão de referência:
 #'   `"TREINO"`, sobrescrito pelos pipelines.
-#' @param dataFeatures Data de referência dos preditores, no formato `"AAAA-MM-DD"`. Valor
-#'   padrão de referência: `ymd("2025-11-01")`, sobrescrito pelos pipelines.
+#' @param dataFeatures Data de referência dos preditores, no formato `"AAAA-MM-DD"`.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #' @param summaryWindow Inteiro com o número de meses da summary window. Compõe
 #'   `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor padrão de referência: `6L`,
 #'   sobrescrito pelos pipelines.
@@ -155,16 +155,14 @@
 #'   `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor padrão de referência:
 #'   `36L`, sobrescrito pelos pipelines.
 #' @param dataFeaturesSummary Data inicial da summary window, no formato
-#'   `"AAAA-MM-DD"`. Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor
-#'   padrão de referência:
-#'   `ymd("2025-06-01")`, sobrescrito pelos pipelines.
+#'   `"AAAA-MM-DD"`. Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #' @param dataFeaturesSnapshot Data final da summary window, no formato `"AAAA-MM-DD"`.
-#'   Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor padrão de
-#'   referência: `ymd("2025-11-01")`, sobrescrito pelos pipelines.
+#'   Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #' @param dataFeaturesLandmark Data inicial da landmark window, no formato
-#'   `"AAAA-MM-DD"`. Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor
-#'   padrão de referência:
-#'   `ymd("2022-12-01")`, sobrescrito pelos pipelines.
+#'   `"AAAA-MM-DD"`. Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #'
 #' @param featureGenerationProcessed Valor lógico de comprimento 1. Quando `TRUE`, a
 #'   geração de features do contexto já está no Oracle Database; a função apenas
@@ -210,12 +208,12 @@
 GenerateFeatureLineage_IM_ML_SHARE_WALLET <- function(
     tabelaClientesValidos = "IM_ML_CLIENTES_VALIDOS_TREINO",
     sufixoTabela = "TREINO",
-    dataFeatures = ymd("2025-11-01"),
+    dataFeatures,
     summaryWindow = 6L,
     landmarkWindow = 36L,
-    dataFeaturesSummary = ymd("2025-06-01"),
-    dataFeaturesSnapshot = ymd("2025-11-01"),
-    dataFeaturesLandmark = ymd("2022-12-01"),
+    dataFeaturesSummary,
+    dataFeaturesSnapshot,
+    dataFeaturesLandmark,
     featureGenerationProcessed = FALSE
 ){
   

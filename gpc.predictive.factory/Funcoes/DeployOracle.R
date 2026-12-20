@@ -194,32 +194,40 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
             conn = DuckdbConnection(),
             statement = DuckdbBindParams(glue::glue("SELECT {paste(projecao, collapse = ', ')} FROM {origem}.{tabela} WHERE {chave} = ?"), list(as.integer(id)))
           )
-          purrr::walk(
-            .x = seq_len(nrow(dados)),
-            .f = function(linha){
-              registro <- dados[linha, , drop = FALSE]
-              # BLOB nulo fica fora do INSERT: o ROracle converte em texto uma lista com
-              # elemento nulo; a coluna omitida recebe NULL no Oracle
-              presente <- vapply(registro, \(valor) !(is.list(valor) && is.null(valor[[1L]])), logical(1L))
-              registro <- registro[, presente, drop = FALSE]
-              # BLOB como lista de raw com o tipo do ROracle; integer64 como numerico
-              registro[] <- lapply(registro, \(valor){
-                if(is.list(valor)){
-                  valor <- unclass(valor)
-                  attr(valor, "ora.type") <- "blob"
-                  return(valor)
-                }
-                if(inherits(valor, "integer64")) return(as.numeric(valor))
-                valor
-              })
-              DBI::dbExecute(
-                conn = ConexaoDB(),
-                statement = glue::glue(
-                  "INSERT INTO {tabela} ({paste0('\"', names(registro), '\"', collapse = ', ')}) ",
-                  "VALUES ({paste0(':', seq_along(registro), collapse = ', ')})"
-                ),
-                data = registro
-              )
+          # Em erro, desfaz as linhas pendentes do identificador na conexao compartilhada,
+          # para que um commit posterior nao as grave pela metade
+          tryCatch(
+            expr = purrr::walk(
+              .x = seq_len(nrow(dados)),
+              .f = function(linha){
+                registro <- dados[linha, , drop = FALSE]
+                # BLOB nulo fica fora do INSERT: o ROracle converte em texto uma lista com
+                # elemento nulo; a coluna omitida recebe NULL no Oracle
+                presente <- vapply(registro, \(valor) !(is.list(valor) && is.null(valor[[1L]])), logical(1L))
+                registro <- registro[, presente, drop = FALSE]
+                # BLOB como lista de raw com o tipo do ROracle; integer64 como numerico
+                registro[] <- lapply(registro, \(valor){
+                  if(is.list(valor)){
+                    valor <- unclass(valor)
+                    attr(valor, "ora.type") <- "blob"
+                    return(valor)
+                  }
+                  if(inherits(valor, "integer64")) return(as.numeric(valor))
+                  valor
+                })
+                DBI::dbExecute(
+                  conn = ConexaoDB(),
+                  statement = glue::glue(
+                    "INSERT INTO {tabela} ({paste0('\"', names(registro), '\"', collapse = ', ')}) ",
+                    "VALUES ({paste0(':', seq_along(registro), collapse = ', ')})"
+                  ),
+                  data = registro
+                )
+              }
+            ),
+            error = \(erro){
+              DBI::dbRollback(ConexaoDB())
+              stop(erro)
             }
           )
           # Confirma as linhas do identificador (o ROracle nao confirma automaticamente)

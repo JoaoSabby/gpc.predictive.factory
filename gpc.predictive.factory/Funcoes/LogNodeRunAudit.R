@@ -125,7 +125,7 @@ LogNodeRunAudit <- function(
   
   ## Definicao do arquivo diario
   # Mantem um unico ledger consolidado por dia
-  arquivoRegistry <- file.path(logsRegistryPath, paste0("execution_ledger_", format(Sys.Date(), "%Y%m%d"), ".txt"))
+  arquivoRegistry <- file.path(logsRegistryPath, paste0("execution_ledger_", stringi::stri_datetime_format(Sys.time(), "yyyyMMdd"), ".txt"))
   
   ## Calculo da duracao
   # Calcula a duracao em minutos
@@ -135,8 +135,8 @@ LogNodeRunAudit <- function(
   # Formata a linha de dados separada por pipe
   linhaAudit <- paste(
     targetName, masterPid, workerPid,
-    format(horarioInicio, "%Y-%m-%d %H:%M:%S"),
-    format(horarioFim, "%Y-%m-%d %H:%M:%S"),
+    stringi::stri_datetime_format(horarioInicio, "yyyy-MM-dd HH:mm:ss"),
+    stringi::stri_datetime_format(horarioFim, "yyyy-MM-dd HH:mm:ss"),
     tempoExecucaoMin, ramInicial, ramFinal,
     statusExecucao, mensagemErro,
     sep = "|"

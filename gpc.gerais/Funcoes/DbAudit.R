@@ -13,8 +13,8 @@
 #'
 #' @details
 #' A função executa, em sequência, oito scripts de auditoria da pasta
-#' `gpc.templates`. Os quatro primeiros localizam o cursor do CTAS em `V$SQL`
-#' pela tag `tagId`, inserida no hint `QB_NAME`; os quatro últimos descrevem a
+#' `gpc.templates`. Os quatro primeiros localizam o cursor do `INSERT` da carga em
+#' `V$SQL` pela tag `tagId`, inserida no comentário `PF_LINEAGE`; os quatro últimos descrevem a
 #' tabela criada, pelo nome `nomeTabela`:
 #'
 #' | Nó | Script | Fonte no Oracle |
@@ -84,9 +84,9 @@
 #'   "DbAudit_fluxo")`
 #'
 #' @param tagId Vetor de caracteres de comprimento 1 com o identificador da
-#'   execução inserido no hint `QB_NAME` do CTAS (ex.: `"CTAS_1A2B3C4D"`). Deve ser
-#'   um nome válido de query block: iniciar por letra, conter apenas letras,
-#'   dígitos e `_`, com até 20 caracteres.
+#'   lineage inserido no comentário `/* PF_LINEAGE: <tag> */` do `INSERT` da carga
+#'   (ex.: `"GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO"`): letras maiúsculas,
+#'   dígitos e `_`.
 #' @param nomeTabela Vetor de caracteres de comprimento 1 com o nome da tabela
 #'   criada pelo CTAS, em maiúsculas.
 #' @param query Lista opcional com `query_text`, `query_sha256` e
@@ -99,7 +99,7 @@
 #' @examples
 #' \dontrun{
 #' auditoria <- DbAudit(
-#'   tagId = "CTAS_1A2B3C4D",
+#'   tagId = "GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO",
 #'   nomeTabela = "IM_ML_CLIENTE_TREINO"
 #' )
 #' }
@@ -173,7 +173,7 @@ DbAudit <- function(tagId, nomeTabela, query = NULL){
   auditNodes <- auditNodes[names(sqlScripts)]
 
   # Registra o instante da coleta em RFC 3339 (fuso com dois pontos)
-  collectedAt <- sub("([0-9]{2})([0-9]{2})$", "\\1:\\2", format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"))
+  collectedAt <- stringi::stri_datetime_format(Sys.time(), "yyyy-MM-dd'T'HH:mm:ssxxx")
 
   # Monta o documento: identificacao, query, scripts e um no por script
   auditDocument <- c(

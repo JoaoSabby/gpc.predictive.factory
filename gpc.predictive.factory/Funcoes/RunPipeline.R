@@ -190,7 +190,7 @@ RunPipeline <- function(
   ## Execucao exclusiva da Predictive Factory
   # Cria o lock ou interrompe se outra execucao estiver ativa
   arquivoLock <- CreatePipelineLock(
-    descricao = c(paste("targetModel:", targetModel), paste("dataReferencia:", format(dataReferencia)))
+    descricao = c(paste("targetModel:", targetModel), paste("dataReferencia:", as.character(dataReferencia)))
   )
   # Libera o lock ao final, com sucesso ou com erro
   on.exit(unlink(arquivoLock), add = TRUE)

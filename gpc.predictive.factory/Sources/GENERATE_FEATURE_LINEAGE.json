@@ -169,9 +169,9 @@
           "additionalProperties": false,
           "properties": {
             "tag_id": {
-              "description": "Tag única da execução no hint QB_NAME do CTAS: CTAS_ seguido de 8 caracteres de um UUID.",
+              "description": "Tag fixa da lineage no comentário PF_LINEAGE do INSERT da carga: pasta base do projeto e nome da tabela, em identificador Oracle.",
               "type": "string",
-              "pattern": "^CTAS_[A-Z0-9]{8}$"
+              "pattern": "^[A-Z][A-Z0-9_]{0,127}$"
             },
             "collected_at": {
               "description": "Instante da coleta do diagnóstico, registrado pelo orquestrador ao final das consultas.",

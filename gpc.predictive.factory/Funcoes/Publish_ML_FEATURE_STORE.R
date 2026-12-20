@@ -44,6 +44,11 @@
 #' A leitura usa o catálogo `ora_bulk` (extensão `oraduck`), que transfere o resultado em
 #' lotes de Arrow, adequado ao volume da feature store.
 #'
+#' Depois da carga de um contexto novo, a função confere que cada `SEQUENCIA_CLIENTE`
+#' aparece uma única vez e interrompe com erro se houver repetição. Uma lineage com mais
+#' de uma linha por cliente duplica clientes no `left_join()` da feature store, e a chave
+#' primária do Oracle só recusaria essas linhas no deploy, depois do treino.
+#'
 #' @section Estrutura da Função:
 #' `r flow_embed(flow_view(Publish_ML_FEATURE_STORE, prefix = "##", code = FALSE,
 #'   narrow = TRUE), "Publish_ML_FEATURE_STORE_fluxo")`
@@ -185,6 +190,25 @@ Publish_ML_FEATURE_STORE <- function(
       FROM ora_bulk.{table_FEATURE_STORE}
     ")
   )
+
+  ## Unicidade do cliente
+  # Uma lineage com mais de uma linha por cliente duplica clientes no left_join da
+  # feature store; o Oracle so recusaria no deploy, depois do treino
+  qtdDuplicados <- DBI::dbGetQuery(
+    conn = DuckdbConnection(),
+    statement = DuckdbBindParams("
+      SELECT COUNT(*) - COUNT(DISTINCT SEQUENCIA_CLIENTE) AS N
+      FROM im.ML_FEATURE_STORE
+      WHERE ID_ML_FEATURE_GENERATION = ?
+    ", list(as.integer(featureGeneration)))
+  )$N
+
+  # Interrompe antes do treino quando ha cliente repetido
+  if(qtdDuplicados > 0L){
+    cli::cli_abort(
+      "{table_FEATURE_STORE} tem {qtdDuplicados} linha(s) repetida(s) de SEQUENCIA_CLIENTE."
+    )
+  }
 
   ## Retorno
   # Retorna o numero de registros

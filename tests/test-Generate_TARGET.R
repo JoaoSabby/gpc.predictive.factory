@@ -3,6 +3,8 @@
 # Clientes: 1 consentiu antes da janela (excluido), 2 e 3 na janela (positivos),
 # 4 depois da janela e 5 sem consentimento (negativos). Janela: 2026-07-01 a 2026-09-30.
 # Variaveis: PF_TEST_REPO, PF_TEST_ORACLE_USER, PF_TEST_ORACLE_PASSWORD, PF_TEST_ORACLE_DSN.
+# Requisitos do usuario de teste: cota no tablespace BDQ_001_DUUD (template real) e
+# SELECT ANY DICTIONARY (leitura de V$SQL e V$SQL_BIND_CAPTURE e auditoria da carga).
 
 ####
 ## Teste do Generate_TARGET (of_inflow e of_outflow)
@@ -10,7 +12,11 @@
 
 #### Setup ####
 # Pacotes do teste
-pacman::p_load(testthat, DBI, ROracle, dplyr, dbplyr, stringr, tibble, purrr, install = FALSE)
+pacman::p_load(
+  testthat, DBI, ROracle, dplyr, dbplyr, stringr, stringi, tibble, purrr, jsonlite, digest,
+  glue, cli,
+  install = FALSE
+)
 
 # Datas sem deslocamento de fuso entre R e Oracle
 Sys.setenv(TZ = "UTC", ORA_SDTZ = "UTC")
@@ -53,9 +59,14 @@ DbCastToDate <- function(...) NULL
 DbCastToInteger <- function(...) NULL
 DbCastToLogical <- function(...) NULL
 
-# Variaveis do bloco PL/SQL: funcoes reais do repositorio
+# Criacao e carga da tabela In-Memory: funcoes e templates reais do repositorio
+Sys.setenv(R_DIR_TEMPLATE = file.path(Sys.getenv("PF_TEST_REPO"), "gpc.templates"))
 walk(
-  .x = c("DbBindVariables.R", "DbDeclareBindVariable.R"),
+  .x = c(
+    "DbBindVariables.R", "DbDeclareBindVariable.R", "DbRenderLiteral.R",
+    "DbRenderBindVariables.R", "DbCreateTableMemoryFromQuery.R", "DbExecuteTemplate.R",
+    "TemplateRender.R", "TemplateRead.R", "DbAudit.R", "DbAuditNode.R"
+  ),
   .f = \(arquivo){
     sys.source(
       file = file.path(Sys.getenv("PF_TEST_REPO"), "gpc.gerais", "Funcoes", arquivo),
@@ -64,29 +75,48 @@ walk(
   }
 )
 
-# Gravacao da consulta por bloco PL/SQL, como no template do CTAS
-# O SQL renderizado fica em pf_test_sql para conferir a ausencia de datas literais
-DbCreateTableMemoryFromQuery <- function(query, nomeTabela, bindVariables = tibble()){
-  RemoverTabelaTeste(nomeTabela)
-  sqlRenderizado <- as.character(sql_render(query))
-  options(pf_test_sql = sqlRenderizado)
-  declaracoes <- str_c(
-    mapply(
-      FUN = DbDeclareBindVariable,
-      nomeVariavel = names(bindVariables),
-      valor = lapply(bindVariables, `[`, 1L),
-      USE.NAMES = FALSE
-    ),
-    collapse = "\n"
+# Leitura do cursor do INSERT da carga em V$SQL, pela tag do comentario PF_LINEAGE
+# Feita dentro do DbAudit, antes do ALTER TABLE READ ONLY, que retira o cursor da V$SQL
+LerCursorCarga <- function(tagId){
+  cursorCarga <- dbGetQuery(
+    conn = ConexaoTeste(),
+    statement = str_c(
+      "SELECT sql_id, child_number, loads, executions, sql_fulltext FROM v$sql ",
+      "WHERE command_type = 2 AND sql_fulltext LIKE '%PF_LINEAGE: ", tagId, " */%' ",
+      "ORDER BY last_active_time DESC FETCH FIRST 1 ROW ONLY"
+    )
   )
-  blocoPlsql <- str_c(
-    "DECLARE\n  query_statement CLOB;\n", declaracoes, "\nBEGIN\n",
-    "  query_statement := q'[CREATE TABLE ", nomeTabela, " AS SELECT * FROM (\n",
-    sqlRenderizado, "\n)]';\n  EXECUTE IMMEDIATE query_statement;\nEND;"
+  # Valores das bind variables capturados pelo Oracle no parse do INSERT
+  bindsCapturados <- dbGetQuery(
+    conn = ConexaoTeste(),
+    statement = str_c(
+      "SELECT name, position, datatype_string, value_string FROM v$sql_bind_capture ",
+      "WHERE sql_id = '", cursorCarga$SQL_ID[1L], "' AND child_number = ",
+      cursorCarga$CHILD_NUMBER[1L], " ORDER BY position"
+    )
   )
-  dbExecute(conn = ConexaoTeste(), statement = blocoPlsql)
-  return(invisible(nomeTabela))
+  # Bind peeking desligado no cursor (_optim_peek_user_binds = false)
+  peekDesligado <- dbGetQuery(
+    conn = ConexaoTeste(),
+    statement = str_c(
+      "SELECT COUNT(*) AS N FROM v$sql_optimizer_env WHERE sql_id = '",
+      cursorCarga$SQL_ID[1L], "' AND child_number = ", cursorCarga$CHILD_NUMBER[1L],
+      " AND name = '_optim_peek_user_binds' AND LOWER(value) = 'false'"
+    )
+  )$N
+  leitura <- list(cursor = cursorCarga, binds = bindsCapturados, peek = peekDesligado)
+  return(leitura)
 }
+
+# Auditoria real, com a leitura do cursor guardada para as conferencias do teste
+DbAuditRepositorio <- DbAudit
+DbAudit <- function(tagId, nomeTabela, query = NULL){
+  options(pf_test_leitura = LerCursorCarga(tagId))
+  auditoria <- DbAuditRepositorio(tagId = tagId, nomeTabela = nomeTabela, query = query)
+  options(pf_test_auditoria = auditoria)
+  return(auditoria)
+}
+
 
 # Historico gravado pelo proprio teste nos testes do Generate_TARGET
 Update_OF_HIST_PRIMEIRO_CONSENT_INFLOW <- function(dataReferencia) invisible(TRUE)
@@ -157,6 +187,8 @@ walk(
         ),
         envir = globalenv()
       )
+      # A tag PF_LINEAGE usa a pasta base do projeto, como no pipeline
+      setwd(file.path(Sys.getenv("PF_TEST_REPO"), str_c("gpc.predictive.", learningTask)))
       nomeTabela <- Generate_TARGET(
         tabelaClientesValidosTreino = "IM_ML_CLIENTES_VALIDOS_TREINO",
         targetModel = str_c(str_to_upper(learningTask), "_TESTE"),
@@ -175,10 +207,66 @@ walk(
         ) |>
         arrange(SEQUENCIA_CLIENTE)
       expect_equal(targetObtido, targetEsperado)
-      expect_false(grepl("2026-", getOption("pf_test_sql"), fixed = TRUE))
+
+      # SQL executado no Oracle: placeholders e nenhuma data no texto do INSERT
+      tagId <- str_c("GPC_PREDICTIVE_", str_to_upper(learningTask), "_", nomeTabela)
+      leitura <- getOption("pf_test_leitura")
+      cursorCarga <- leitura$cursor
+      cat("\n==== SQL executado (", tagId, ") sql_id = ", cursorCarga$SQL_ID, " ====\n",
+          cursorCarga$SQL_FULLTEXT, "\n", sep = "")
+      expect_equal(nrow(cursorCarga), 1L)
+      expect_true(grepl(":dataTargetStart", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
+      expect_true(grepl(":dataTargetLimit", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
+      expect_true(grepl(":dataReferencia", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
+      expect_false(grepl("2026-", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
+      expect_true(grepl("QB_NAME(PF_LINEAGE)", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
+
+      # Binds capturados e bind peeking ligado
+      print(leitura$binds)
+      expect_setequal(
+        str_to_upper(unique(leitura$binds$NAME)),
+        c(":DATAREFERENCIA", ":DATATARGETSTART", ":DATATARGETLIMIT")
+      )
+      expect_equal(as.integer(leitura$peek), 0L)
+
+      # Auditoria da carga: mesmo cursor, plano lido e tabela somente leitura
+      auditoria <- jsonlite::fromJSON(getOption("pf_test_auditoria"))
+      expect_equal(auditoria$sql_id, cursorCarga$SQL_ID)
+      expect_equal(auditoria$tag_id, tagId)
+      expect_false(grepl("ORA-", paste(unlist(auditoria$execution_plan), collapse = " ")))
+      somenteLeitura <- dbGetQuery(
+        conn = ConexaoTeste(),
+        statement = str_c("SELECT read_only FROM user_tables WHERE table_name = '", nomeTabela, "'")
+      )$READ_ONLY
+      expect_equal(somenteLeitura, "YES")
     })
   }
 )
+
+# Literais, declaracoes tipadas e troca dos placeholders
+test_that("DbDeclareBindVariable e DbRenderBindVariables", {
+  expect_equal(
+    DbDeclareBindVariable("dataFeatures", as.Date("2026-08-01")),
+    "\"dataFeatures\" DATE := DATE '2026-08-01';"
+  )
+  expect_equal(DbDeclareBindVariable("janela", 36L), "\"janela\" NUMBER := 36;")
+  expect_equal(
+    DbDeclareBindVariable("evento", "O'BRIEN"),
+    "\"evento\" VARCHAR2(4000) := 'O''BRIEN';"
+  )
+  expect_equal(
+    DbDeclareBindVariable("instante", as.POSIXct("2026-08-01 13:45:00", tz = "UTC")),
+    "\"instante\" DATE := TO_DATE('2026-08-01 13:45:00', 'YYYY-MM-DD HH24:MI:SS');"
+  )
+  expect_error(DbDeclareBindVariable("data-feature", 1), "identificador")
+  expect_equal(
+    DbRenderBindVariables(
+      queryConteudo = "WHERE A = :dataFeature AND B = :dataFeatureEnd",
+      bindVariables = tibble(dataFeature = as.Date("2026-08-01"), dataFeatureEnd = 3L)
+    ),
+    "WHERE A = DATE '2026-08-01' AND B = 3"
+  )
+})
 
 # Historico do primeiro consentimento: tabela inexistente e mes nao carregado
 test_that("Update_OF_HIST_PRIMEIRO_CONSENT_INFLOW", {
