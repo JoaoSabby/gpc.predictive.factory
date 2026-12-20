@@ -53,8 +53,10 @@
 #' tabela, em maiúsculas e com os caracteres fora de `A-Z`, `0-9` e `_` trocados por
 #' `_` (por exemplo, `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`). Ela vai no
 #' comentário `/* PF_LINEAGE: <tag> */` do `INSERT`, que identifica os SQLs das
-#' lineages em `V$SQL`. O hint `QB_NAME` não serve para isso: o Oracle recusa nomes de
-#' query block com mais de 20 caracteres (`hinted query block name is too long`).
+#' lineages em `V$SQL`. O `SELECT` da carga recebe ainda o hint `QB_NAME(PF_LINEAGE)`,
+#' nome fixo que marca toda carga de lineage nos planos (`V$SQL_PLAN.QBLOCK_NAME`): o
+#' Oracle recusa nomes de query block com mais de 20 caracteres (`hinted query block name
+#' is too long`), o que impede pôr a tag completa no hint.
 #'
 #' ::: {.callout-note}
 #' **Bind variables:** cada `DbBindVariables("nome")` da query vira o placeholder
@@ -259,8 +261,9 @@ DbCreateTableMemoryFromQuery <- function(
   ## Identificacao do cursor
   # Tag fixa da lineage no comentario PF_LINEAGE do INSERT: pasta base do projeto e
   # nome da tabela. O texto do INSERT nao muda entre execucoes, e a auditoria localiza
-  # o cursor em V$SQL pela tag. O hint QB_NAME nao serve: o Oracle recusa nomes de query
-  # block com mais de 20 caracteres
+  # o cursor em V$SQL pela tag. O Oracle recusa nomes de query block com mais de 20
+  # caracteres; por isso o hint QB_NAME leva o nome fixo PF_LINEAGE, que marca o SELECT
+  # de toda carga de lineage, e a tag completa fica no comentario
   tagId <- stringr::str_replace_all(
     string = toupper(stringr::str_c(basename(getwd()), "_", nomeTabela)),
     pattern = "[^A-Z0-9_]",
@@ -269,6 +272,7 @@ DbCreateTableMemoryFromQuery <- function(
 
   # Parametros do template, registrados tambem no no query da auditoria
   tagsTemplate <- list(
+    tag_qb_name = "QB_NAME(PF_LINEAGE)",
     tag_id = tagId,
     tag_table_name = nomeTabela,
     tag_query_content = queryConteudo,

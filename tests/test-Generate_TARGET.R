@@ -188,6 +188,7 @@ walk(
       expect_true(grepl(":dataTargetLimit", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
       expect_true(grepl(":dataReferencia", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
       expect_false(grepl("2026-", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
+      expect_true(grepl("QB_NAME(PF_LINEAGE)", cursorCarga$SQL_FULLTEXT, fixed = TRUE))
 
       # Valores das bind variables capturados pelo Oracle no parse do INSERT
       bindsCapturados <- dbGetQuery(
