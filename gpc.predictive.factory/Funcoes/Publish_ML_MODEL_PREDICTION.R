@@ -76,6 +76,8 @@
 #' @importFrom duckdb duckdb_register duckdb_unregister
 #' @importFrom lubridate floor_date
 #' @importFrom stats median
+#' @importFrom stringr str_c
+#' @importFrom tibble tibble
 #'
 #' @export
 Publish_ML_MODEL_PREDICTION <- function(
@@ -97,14 +99,15 @@ Publish_ML_MODEL_PREDICTION <- function(
   indicador <- c("Verde", "Amarelo", "Vermelho")[nivel]
 
   # Detalhes da predicao em JSON
-  detalhes <- sprintf(
-    '{"TARGET_LEVEL":%d,"TARGET_INDICATOR_RYG":"%s","TARGET_MEDIAN_SIM":%.6f}',
-    nivel, indicador, mediana
+  detalhes <- stringr::str_c(
+    '{"TARGET_LEVEL":', nivel,
+    ',"TARGET_INDICATOR_RYG":"', indicador,
+    '","TARGET_MEDIAN_SIM":', round(mediana, 6L), '}'
   )
 
   ## Montagem dos registros
   # Uma linha por cliente
-  registros <- data.frame(
+  registros <- tibble::tibble(
     ID_ML_MODEL_REGISTRY = as.integer(modelRegistry),
     ID_ML_FEATURE_GENERATION = as.integer(featureGeneration),
     DATA_REFERENCIA = lubridate::floor_date(as.Date(dataPredicao), unit = "month"),
@@ -120,7 +123,7 @@ Publish_ML_MODEL_PREDICTION <- function(
     conn = DuckdbConnection(),
     statement = DuckdbBindParams("DELETE FROM im.ML_MODEL_PREDICTION WHERE ID_ML_MODEL_REGISTRY = ?", list(as.integer(modelRegistry)))
   )
-  # Registra o data frame como tabela temporaria do DuckDB e grava as predicoes em im
+  # Registra a tibble como tabela temporaria do DuckDB e grava as predicoes em im
   duckdb::duckdb_register(conn = DuckdbConnection(), name = "TMP_ML_MODEL_PREDICTION", df = registros)
   on.exit(duckdb::duckdb_unregister(conn = DuckdbConnection(), name = "TMP_ML_MODEL_PREDICTION"), add = TRUE)
   qtdRegistros <- DBI::dbExecute(

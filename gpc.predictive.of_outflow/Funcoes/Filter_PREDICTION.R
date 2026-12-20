@@ -16,7 +16,7 @@
 #'
 #' @details
 #' 1. lê de `OF_HIST_PRIMEIRO_CONSENT_OUTFLOW` os clientes com `PRIMEIRO_CONSENT_OUTFLOW` até
-#'     `dataTargetLimit`, o último dia do mês de referência;
+#'     `dataTargetLimit`, o último dia do mês de referência, com a data como bind variable;
 #' 1. devolve `predictionScores` sem esses clientes.
 #'
 #' É chamada pelo node `predictionResults` de `BuildPipelinePrediction()`, que só existe
@@ -51,18 +51,25 @@
 #' )
 #' }
 #'
-#' @importFrom dplyr filter pull
+#' @importFrom DBI dbGetQuery
+#' @importFrom dplyr filter
+#' @importFrom stringr str_c
+#' @importFrom tibble tibble
 #'
 #' @export
 Filter_PREDICTION <- function(predictionScores, table_TARGET, dataTargetLimit){
 
   ## Clientes que ja consentiram
   # Primeiro consentimento ate o fim do mes de referencia
-  clientesConvertidos <- Db("OF_HIST_PRIMEIRO_CONSENT_OUTFLOW") |>
-    filter(
-      (PRIMEIRO_CONSENT_OUTFLOW <= dataTargetLimit)
-    ) |>
-    pull(SEQUENCIA_CLIENTE)
+  # A data vai como bind variable (:1), sem literal no texto do SQL
+  clientesConvertidos <- DBI::dbGetQuery(
+    conn = ConexaoDB(),
+    statement = stringr::str_c(
+      "SELECT SEQUENCIA_CLIENTE FROM OF_HIST_PRIMEIRO_CONSENT_OUTFLOW ",
+      "WHERE PRIMEIRO_CONSENT_OUTFLOW <= :1"
+    ),
+    data = tibble::tibble(dataTargetLimit = as.Date(dataTargetLimit))
+  )$SEQUENCIA_CLIENTE
 
   ## Predicoes restantes
   # Remove os clientes que nao podem mais ter o evento
