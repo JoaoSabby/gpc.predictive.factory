@@ -337,7 +337,7 @@ CREATE TABLE IF NOT EXISTS dk.ML_MODEL_ARTIFACT (
   ID_ML_LIBRARY_ARTIFACT                   INTEGER        NOT NULL,
   CONTENT_HASH256                          VARCHAR        NOT NULL,
   CONTENT_METADATA                         BLOB           NOT NULL,
-  CONTENT_TEXT                             VARCHAR        ,
+  CONTENT_TEXT                             BLOB           ,
   CONTENT_JSON                             BLOB           ,
   CONTENT_RAW                              BLOB           ,
   CONTENT_RAW_COMPRESS                     BLOB           ,

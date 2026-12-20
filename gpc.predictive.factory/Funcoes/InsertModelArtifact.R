@@ -24,7 +24,7 @@
 #' | `ARTIFACT_STORAGE` | Coluna | Uso |
 #' |---|---|---|
 #' | `JSON` | `CONTENT_JSON` | documentos e tabelas em JSON |
-#' | `TEXT` | `CONTENT_TEXT` | relatórios em HTML (`VARCHAR` no DuckDB, `CLOB` no Oracle) |
+#' | `TEXT` | `CONTENT_TEXT` | relatórios em HTML |
 #' | `RAW` | `CONTENT_RAW` | arquivos binários sem compressão (ex.: PDF) |
 #' | `RAW_COMPRESS` | `CONTENT_RAW_COMPRESS` | modelo serializado e compactado |
 #'
@@ -132,12 +132,6 @@ InsertModelArtifact <- function(
   # Coluna de destino conforme o armazenamento do tipo
   colunaConteudo <- paste0("CONTENT_", tipoArtefato$ARTIFACT_STORAGE[1L])
 
-  # Texto vai para CONTENT_TEXT (VARCHAR) decodificado de UTF-8; os demais, em bytes
-  expressaoConteudo <- "CONTENT"
-  if(colunaConteudo == "CONTENT_TEXT"){
-    expressaoConteudo <- "decode(CONTENT)"
-  }
-
   ## Gravacao
   # Substitui a instancia anterior do mesmo modelo e tipo
   DBI::dbExecute(
@@ -165,8 +159,7 @@ InsertModelArtifact <- function(
     statement = glue::glue("
       INSERT INTO im.ML_MODEL_ARTIFACT
         (ID_ML_MODEL_REGISTRY, ID_ML_LIBRARY_ARTIFACT, CONTENT_HASH256, CONTENT_METADATA, {colunaConteudo})
-      SELECT ID_ML_MODEL_REGISTRY, ID_ML_LIBRARY_ARTIFACT, CONTENT_HASH256, CONTENT_METADATA,
-        {expressaoConteudo}
+      SELECT ID_ML_MODEL_REGISTRY, ID_ML_LIBRARY_ARTIFACT, CONTENT_HASH256, CONTENT_METADATA, CONTENT
       FROM {tabelaLocal}
     ")
   )
