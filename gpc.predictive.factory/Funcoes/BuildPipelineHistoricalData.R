@@ -191,9 +191,6 @@ BuildPipelineHistoricalData <- function(){
         dataFeatures = dataModelFeatures,
         summaryWindow = summaryWindow,
         landmarkWindow = landmarkWindow,
-        dataFeaturesSummary = dataModelFeaturesSummary,
-        dataFeaturesSnapshot = dataModelFeaturesSnapshot,
-        dataFeaturesLandmark = dataModelFeaturesLandmark,
         featureGenerationProcessed = featureGenerationProcessedTreino
       ),
       deployment = "worker"

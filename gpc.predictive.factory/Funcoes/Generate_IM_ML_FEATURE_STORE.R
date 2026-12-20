@@ -2,27 +2,12 @@
 #'
 #' @usage
 #' Generate_IM_ML_FEATURE_STORE(
-#'   nomesTabelas = list(
-#'     "IM_ML_BHL_MARGEM_CONTRIBUICAO_PREDICAO", "IM_ML_CARTAO_CREDITO_PREDICAO",
-#'     "IM_ML_CARTEIRA_CLIENTE_META_PREDICAO", "IM_ML_CLIENTE_PREDICAO",
-#'     "IM_ML_COMPOSICAO_DIVIDA_PREDICAO", "IM_ML_CREDITO_LIQUIDACAO_PREDICAO",
-#'     "IM_ML_DEBITO_AUTOMATICO_PREDICAO", "IM_ML_FONTE_RENDA_PREDICAO",
-#'     "IM_ML_HISTORICO_AGENCIA_PREDICAO", "IM_ML_HISTORICO_CLIENTE_PREDICAO",
-#'     "IM_ML_LIMITE_CLI_MES_PREDICAO", "IM_ML_PERFIL_RISCO_PREDICAO",
-#'     "IM_ML_PORTABILIDADE_CREDITO_PREDICAO", "IM_ML_PORTABILIDADE_SALARIO_PREDICAO",
-#'     "IM_ML_POS_KPI_CLIENTE_PF_MES_PREDICAO", "IM_ML_RFM_PREDICAO",
-#'     "IM_ML_RISCO_CLIENTE_PREDICAO", "IM_ML_SEGMENTO_GPC", "IM_ML_SHARE_WALLET",
-#'     "IM_ML_SLD_CONTA_CORR_POUP_PREDICAO", "IM_ML_TOMADOR_CREDITO_PREDICAO",
-#'     "IM_ML_TRANSACOES_PREDICAO", "IM_ML_USO_DIGITAL_PREDICAO"
-#'   ),
+#'   nomesTabelas,
 #'   tabelaClientesValidos,
 #'   sufixoTabela = "",
 #'   dataFeatures,
 #'   summaryWindow,
 #'   landmarkWindow,
-#'   dataFeaturesSummary,
-#'   dataFeaturesSnapshot,
-#'   dataFeaturesLandmark,
 #'   featureGenerationProcessed = FALSE
 #' )
 #'
@@ -53,17 +38,6 @@
 #' feature store é igual ao número de clientes válidos, desde que cada lineage tenha
 #' no máximo uma linha por cliente. Clientes sem registro em uma lineage recebem
 #' nulos nas colunas daquele grupo.
-#'
-#' ::: {.callout-note}
-#' <i class="fa-solid fa-circle-info"></i> **Valores Padrão de Referência:**
-#' A lista padrão de `nomesTabelas` reflete um conjunto antigo de tabelas de predição e
-#' contém nomes que não seguem o padrão `_PREDICAO` (por exemplo, `IM_ML_SEGMENTO_GPC`).
-#' Nos pipelines, o argumento é sempre informado com os nomes retornados pelos nodes
-#' `trainingLineageTable_*` ou `predictionLineageTable_*`.
-#' :::
-#'
-#' Os argumentos `dataFeaturesSummary`, `dataFeaturesSnapshot`, `dataFeaturesLandmark` e
-#' `dataFeaturesSnapshot` não são usados no corpo da função.
 #'
 #' @section Estrutura da Função:
 #' `r flow_embed(flow_view(Generate_IM_ML_FEATURE_STORE, prefix = "##", code = FALSE,
@@ -114,8 +88,8 @@
 #' |                           | `GenerateFeatureLineage_IM_ML_*` correspondente          |
 #' +---------------------------+----------------------------------------------------------+
 #'
-#' @param nomesTabelas Lista de nomes de tabelas de lineages no Oracle. O valor
-#'   padrão é uma lista de referência com 23 tabelas de predição.
+#' @param nomesTabelas Lista de nomes de tabelas de lineages no Oracle, devolvidos pelos
+#'   nodes `trainingLineageTable_*` ou `predictionLineageTable_*`.
 #' @param tabelaClientesValidos Vetor de caracteres de comprimento 1 com o nome da tabela
 #'   de clientes válidos, base das junções.
 #' @param sufixoTabela Vetor de caracteres; o primeiro elemento, em maiúsculas, compõe os
@@ -124,12 +98,6 @@
 #'   `DATA_REFERENCIA_FEATURE`.
 #' @param summaryWindow Inteiro gravado em `JANELA_AGREGACAO`.
 #' @param landmarkWindow Inteiro gravado em `JANELA_HISTORICO`.
-#' @param dataFeaturesSummary Data inicial da janela de agregação. Não utilizada no corpo
-#'   da função.
-#' @param dataFeaturesSnapshot Data final da janela de agregação. Não utilizada no corpo
-#'   da função.
-#' @param dataFeaturesLandmark Data inicial da janela histórica. Não utilizada no corpo da
-#'   função.
 #' @param featureGenerationProcessed Lógico devolvido por
 #'   `CheckFeatureGenerationExists()`. Quando `TRUE`, a função retorna o nome da tabela
 #'   sem executar, pois a feature store do contexto é lida do DuckDB nativo por
@@ -163,10 +131,7 @@
 #'   sufixoTabela = "TREINO",
 #'   dataFeatures = "2025-10-01",
 #'   summaryWindow = 6L,
-#'   landmarkWindow = 36L,
-#'   dataFeaturesSummary = "2025-05-01",
-#'   dataFeaturesSnapshot = "2025-10-31",
-#'   dataFeaturesLandmark = "2022-11-01"
+#'   landmarkWindow = 36L
 #' )
 #' }
 #'
@@ -175,39 +140,12 @@
 #'
 #' @export
 Generate_IM_ML_FEATURE_STORE <- function(
-    nomesTabelas = list(
-      "IM_ML_BHL_MARGEM_CONTRIBUICAO_PREDICAO",
-      "IM_ML_CARTAO_CREDITO_PREDICAO",
-      "IM_ML_CARTEIRA_CLIENTE_META_PREDICAO",        
-      "IM_ML_CLIENTE_PREDICAO",       
-      "IM_ML_COMPOSICAO_DIVIDA_PREDICAO",
-      "IM_ML_CREDITO_LIQUIDACAO_PREDICAO",
-      "IM_ML_DEBITO_AUTOMATICO_PREDICAO",
-      "IM_ML_FONTE_RENDA_PREDICAO",
-      "IM_ML_HISTORICO_AGENCIA_PREDICAO",
-      "IM_ML_HISTORICO_CLIENTE_PREDICAO",
-      "IM_ML_LIMITE_CLI_MES_PREDICAO",
-      "IM_ML_PERFIL_RISCO_PREDICAO",
-      "IM_ML_PORTABILIDADE_CREDITO_PREDICAO",
-      "IM_ML_PORTABILIDADE_SALARIO_PREDICAO",
-      "IM_ML_POS_KPI_CLIENTE_PF_MES_PREDICAO",
-      "IM_ML_RFM_PREDICAO",
-      "IM_ML_RISCO_CLIENTE_PREDICAO",
-      "IM_ML_SEGMENTO_GPC",
-      "IM_ML_SHARE_WALLET",
-      "IM_ML_SLD_CONTA_CORR_POUP_PREDICAO",
-      "IM_ML_TOMADOR_CREDITO_PREDICAO",
-      "IM_ML_TRANSACOES_PREDICAO",
-      "IM_ML_USO_DIGITAL_PREDICAO"
-    ),
+    nomesTabelas,
     tabelaClientesValidos,
     sufixoTabela = "",
     dataFeatures,
     summaryWindow,
     landmarkWindow,
-    dataFeaturesSummary,
-    dataFeaturesSnapshot,
-    dataFeaturesLandmark,
     featureGenerationProcessed = FALSE
 ){
   

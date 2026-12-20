@@ -4,12 +4,12 @@
 #' GenerateFeatureLineage_IM_ML_SEGMENTO_PGC_BDQ(
 #'   tabelaClientesValidos = "IM_ML_CLIENTES_VALIDOS_TREINO",
 #'   sufixoTabela = "TREINO",
-#'   dataFeatures = "2026-01-01",
+#'   dataFeatures,
 #'   summaryWindow = 6L,
 #'   landmarkWindow = 36L,
-#'   dataFeaturesSummary = "2025-08-01",
-#'   dataFeaturesSnapshot = "2026-01-31",
-#'   dataFeaturesLandmark = "2023-02-01",
+#'   dataFeaturesSummary,
+#'   dataFeaturesSnapshot,
+#'   dataFeaturesLandmark,
 #'   featureGenerationProcessed = FALSE
 #' )
 #'
@@ -104,8 +104,8 @@
 #' @param sufixoTabela Vetor de caracteres; o primeiro elemento, em maiúsculas, compõe o
 #'   nome da tabela de saída, como `"TREINO"` ou `"PREDICAO"`. Valor padrão de referência:
 #'   `"TREINO"`, sobrescrito pelos pipelines.
-#' @param dataFeatures Data de referência dos preditores, no formato `"AAAA-MM-DD"`. Valor
-#'   padrão de referência: `"2026-01-01"`, sobrescrito pelos pipelines.
+#' @param dataFeatures Data de referência dos preditores, no formato `"AAAA-MM-DD"`.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #' @param summaryWindow Inteiro com o número de meses da summary window. Compõe
 #'   `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor padrão de referência: `6L`,
 #'   sobrescrito pelos pipelines.
@@ -113,16 +113,14 @@
 #'   `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor padrão de referência:
 #'   `36L`, sobrescrito pelos pipelines.
 #' @param dataFeaturesSummary Data inicial da summary window, no formato
-#'   `"AAAA-MM-DD"`. Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor
-#'   padrão de referência:
-#'   `"2025-08-01"`, sobrescrito pelos pipelines.
+#'   `"AAAA-MM-DD"`. Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #' @param dataFeaturesSnapshot Data final da summary window, no formato `"AAAA-MM-DD"`.
-#'   Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor padrão de
-#'   referência: `"2026-01-31"`, sobrescrito pelos pipelines.
+#'   Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #' @param dataFeaturesLandmark Data inicial da landmark window, no formato
-#'   `"AAAA-MM-DD"`. Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor
-#'   padrão de referência:
-#'   `"2023-02-01"`, sobrescrito pelos pipelines.
+#'   `"AAAA-MM-DD"`. Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #'
 #' @param featureGenerationProcessed Valor lógico de comprimento 1. Quando `TRUE`, a
 #'   geração de features do contexto já está no Oracle Database; a função apenas
@@ -161,12 +159,12 @@
 GenerateFeatureLineage_IM_ML_SEGMENTO_PGC_BDQ <- function(
     tabelaClientesValidos = "IM_ML_CLIENTES_VALIDOS_TREINO",
     sufixoTabela = "TREINO",
-    dataFeatures = "2026-01-01",
+    dataFeatures,
     summaryWindow = 6L,
     landmarkWindow = 36L,
-    dataFeaturesSummary = "2025-08-01",
-    dataFeaturesSnapshot = "2026-01-31",
-    dataFeaturesLandmark = "2023-02-01",
+    dataFeaturesSummary,
+    dataFeaturesSnapshot,
+    dataFeaturesLandmark,
     featureGenerationProcessed = FALSE
 ){
 

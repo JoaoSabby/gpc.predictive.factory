@@ -168,9 +168,6 @@ BuildPipelinePredictionData <- function(){
         dataFeatures = dataPredictionFeatures,
         summaryWindow = summaryWindow,
         landmarkWindow = landmarkWindow,
-        dataFeaturesSummary = dataPredictionFeaturesSummary,
-        dataFeaturesSnapshot = dataPredictionFeaturesSnapshot,
-        dataFeaturesLandmark = dataPredictionFeaturesLandmark,
         featureGenerationProcessed = featureGenerationProcessedPredicao
       ),
       deployment = "worker"

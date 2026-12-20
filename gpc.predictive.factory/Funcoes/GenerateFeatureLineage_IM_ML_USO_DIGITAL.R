@@ -4,7 +4,7 @@
 #' GenerateFeatureLineage_IM_ML_USO_DIGITAL(
 #'   tabelaClientesValidos,
 #'   sufixoTabela = "TREINO",
-#'   dataFeatures = dataModelFeatures,
+#'   dataFeatures,
 #'   summaryWindow,
 #'   landmarkWindow,
 #'   dataFeaturesSummary,
@@ -102,8 +102,8 @@
 #'   nome da tabela de saída, como `"TREINO"` ou `"PREDICAO"`. Valor padrão de referência:
 #'   `"TREINO"`, sobrescrito pelos pipelines.
 #' @param dataFeatures Data de referência dos preditores, no formato `"AAAA-MM-DD"`.
-#'   Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS. Valor padrão de
-#'   referência: `dataModelFeatures`, sobrescrito pelos pipelines.
+#'   Compõe `bindVariables`, declarada no bloco PL/SQL do CTAS.
+#'   Obrigatório, sem valor padrão (informado pelo pipeline).
 #' @param summaryWindow Inteiro com o número de meses da summary window. Compõe
 #'   `bindVariables`, declarada no bloco PL/SQL do CTAS.
 #' @param landmarkWindow Inteiro com o número de meses da landmark window. Compõe
@@ -151,7 +151,7 @@
 GenerateFeatureLineage_IM_ML_USO_DIGITAL <- function(
     tabelaClientesValidos,
     sufixoTabela = "TREINO",
-    dataFeatures = dataModelFeatures,
+    dataFeatures,
     summaryWindow,
     landmarkWindow,
     dataFeaturesSummary,
