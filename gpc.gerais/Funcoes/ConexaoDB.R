@@ -12,7 +12,9 @@
 #' `parSys$DB == "Oracle"`. Caso contrário, as conexões abertas são encerradas por
 #' \code{\link{DbDisconnectAll}} e uma nova conexão é criada com
 #' \code{\link[ROracle]{Oracle}}, usando `parSys$Dbname`, `parSys$Username` e
-#' `parSys$Password`, com leitura e escrita em lotes de 250.000 linhas.
+#' `parSys$Password`, com leitura e escrita em lotes de 250.000 linhas. Antes de
+#' conectar, `ORA_SDTZ` é fixada em `UTC`, para que a sessão Oracle use o mesmo fuso do
+#' R (`TZ = "UTC"`, fixado por \code{\link{Library}}).
 #'
 #' Fora do RStudio (execução em lote), a sessão é configurada pelo script SQL indicado
 #' na variável de ambiente `R_ORACLE_OLAP_SESSION`.
@@ -61,6 +63,9 @@ ConexaoDB <- function(){
     try(DbDisconnectAll(), silent = TRUE)
   }
   
+  # Fixa o fuso da sessao Oracle em UTC, lido pelo OCI na abertura da sessao
+  Sys.setenv(ORA_SDTZ = "UTC")
+
   # Cria conexao com banco de dados
   conexaoDB <<- tryCatch(
     expr = DBI::dbConnect(

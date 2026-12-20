@@ -11,7 +11,7 @@ DateToDb <- function(data){
   # Ajusta data para persistir no banco de dados
   ymd_hms(
     str_c(data, " 00:00:00"),
-    tz = "America/Sao_Paulo",
+    tz = "UTC",
     locale = "pt_BR.UTF-8"
   )
 }

@@ -370,6 +370,9 @@ As features, a lineage e o modelo de uma geração podem ser conferidos direto n
 sem o store do `targets`. Os filtros vão sempre como bind variables, então consultas de
 clientes ou de gerações diferentes reusam o mesmo cursor; a data vai como texto
 `AAAA-MM-DD`, convertida por `TO_DATE` no SQL, para não depender do fuso da sessão.
+Datas e horários do projeto ficam em UTC: `Library()` fixa `TZ = "UTC"` no R,
+`ConexaoDB()` fixa `ORA_SDTZ = "UTC"` na sessão Oracle e `DuckdbConnection()` devolve
+os horários em UTC.
 
 - **Macro de tabela `VW_ML_FEATURE_LINEAGE`:** [macro SQL]{.gl key="SQL macro"} criada por
   `DeployOracle()` (template `oracle_create_function_VW_ML_FEATURE_LINEAGE.sql.template`)
