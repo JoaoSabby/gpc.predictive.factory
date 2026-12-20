@@ -1010,7 +1010,7 @@ Duas operações completam a rotina:
   `DeployOracle(origem = "dk")`. Em ambos os casos, só o que falta é copiado, e os
   artefatos de log não são publicados de novo.
 
-Além das tabelas, cada execução grava, na pasta do modelo, o store `_targets`, os
-artefatos em `artifacts/`, o model card e os relatórios em `reports/`, o modelo em
+Além das tabelas, cada execução grava, na pasta do modelo, o store do `targets` (na
+própria pasta), os artefatos em `artifacts/`, o model card e os relatórios em `reports/`, o modelo em
 formato vetiver em `vetiver_board/`, os registros em `logs/` (telemetria, traces e
 auditoria) e o arquivo `_PredictiveModelRunConfig.yaml` com as datas e os parâmetros usados.
