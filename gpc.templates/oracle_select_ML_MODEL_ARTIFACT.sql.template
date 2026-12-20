@@ -1,0 +1,42 @@
+/*
+#' @title Conteúdo de um artefato do modelo
+#'
+#' @description
+#' Consulta usada por `DbExtract_ML_MODEL_ARTIFACT()`. Devolve o armazenamento
+#' (`ARTIFACT_STORAGE`) e o conteúdo de um artefato (`ML_MODEL_ARTIFACT`) de um modelo,
+#' identificado pela chave natural do registro (`ML_MODEL_REGISTRY`) e pelo
+#' `ARTIFACT_OBJECT` da `ML_LIBRARY_ARTIFACT`.
+#'
+#' @details
+#' Bind variables, na ordem: `:1` data da geração de treino (texto `AAAA-MM-DD`), `:2`
+#' janela de histórico, `:3` janela de agregação, `:4` horizonte de predição, `:5` target
+#' do modelo e `:6` objeto do artefato. O conteúdo vem da coluna indicada pelo
+#' armazenamento (`CONTENT_TEXT`, `CONTENT_JSON`, `CONTENT_RAW` ou `CONTENT_RAW_COMPRESS`),
+#' sempre em `BLOB`, sem conversão.
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Conteudo de um artefato do modelo, na coluna do seu armazenamento
+SELECT b.ARTIFACT_STORAGE,
+       CASE b.ARTIFACT_STORAGE
+         WHEN 'TEXT' THEN a.CONTENT_TEXT
+         WHEN 'JSON' THEN a.CONTENT_JSON
+         WHEN 'RAW' THEN a.CONTENT_RAW
+         WHEN 'RAW_COMPRESS' THEN a.CONTENT_RAW_COMPRESS
+       END AS CONTENT
+  FROM ML_MODEL_ARTIFACT a
+  JOIN ML_LIBRARY_ARTIFACT b
+    ON b.ID_ML_LIBRARY_ARTIFACT = a.ID_ML_LIBRARY_ARTIFACT
+  JOIN ML_MODEL_REGISTRY r
+    ON r.ID_ML_MODEL_REGISTRY = a.ID_ML_MODEL_REGISTRY
+  JOIN ML_FEATURE_GENERATION g
+    ON g.ID_ML_FEATURE_GENERATION = r.ID_ML_FEATURE_GENERATION
+ WHERE g.DATA_REFERENCIA = TO_DATE(:1, 'YYYY-MM-DD')
+   AND g.LANDMARK_WINDOW = :2
+   AND g.SUMMARY_WINDOW = :3
+   AND r.PREDICTION_HORIZON = :4
+   AND r.TARGET_MODEL = :5
+   AND b.ARTIFACT_OBJECT = :6
