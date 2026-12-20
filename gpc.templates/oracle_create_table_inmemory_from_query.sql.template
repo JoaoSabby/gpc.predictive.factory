@@ -29,7 +29,7 @@
 #'
 #' 1. Teste de estrutura, quando a tabela existe: cria a tabela auxiliar vazia com a
 #'    query (`WHERE 1 = 0`), compara em `USER_TAB_COLUMNS` a ordem, o nome, o tipo, o
-#'    tamanho, a precisão e a escala das colunas, e em `USER_PART_TABLES` o tipo de
+#'    tamanho, a precisão, a escala e a obrigatoriedade (`NULLABLE`) das colunas, e em `USER_PART_TABLES` o tipo de
 #'    particionamento, e remove a tabela auxiliar.
 #' 1. Mesma estrutura: `ALTER TABLE ... READ WRITE` (o `TRUNCATE` é recusado em tabela
 #'    somente leitura, ORA-12081) e `TRUNCATE TABLE ... DROP ALL STORAGE`, que libera
@@ -120,21 +120,21 @@ BEGIN
     SELECT COUNT(*) INTO v_diferencas
     FROM (
       (
-        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE
+        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
         FROM USER_TAB_COLUMNS
         WHERE TABLE_NAME = '{{tag_structure_table}}'
         MINUS
-        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE
+        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
         FROM USER_TAB_COLUMNS
         WHERE TABLE_NAME = '{{tag_table_name}}'
       )
       UNION ALL
       (
-        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE
+        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
         FROM USER_TAB_COLUMNS
         WHERE TABLE_NAME = '{{tag_table_name}}'
         MINUS
-        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE
+        SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
         FROM USER_TAB_COLUMNS
         WHERE TABLE_NAME = '{{tag_structure_table}}'
       )

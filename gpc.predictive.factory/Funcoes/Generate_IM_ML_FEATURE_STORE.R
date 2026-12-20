@@ -21,6 +21,8 @@
 #' @details
 #' A consolidação é executada no Oracle em uma única consulta:
 #'
+#' #. interrompe com erro se alguma tabela de `nomesTabelas` estiver vazia, o que
+#'    acontece ao repetir só esta etapa depois do esvaziamento descrito no último passo;
 #' #. cria o join group `IM_JG_ML_FEATURE_STORE_{SUFIXO}` sobre `SEQUENCIA_CLIENTE` para
 #'    as tabelas de `nomesTabelas`, por meio de `DbCreateJoinGroup()`, o que acelera as
 #'    junções em tabelas in-memory;
@@ -164,6 +166,22 @@ Generate_IM_ML_FEATURE_STORE <- function(
     return(invisible(tabelaFeature))
   }
   
+  ## Tabelas das lineages carregadas
+  # As tabelas sao esvaziadas ao final desta funcao; repetir so esta etapa, sem
+  # recarregar as lineages, gravaria a feature store com as features nulas
+  tabelasVazias <- purrr::keep(
+    .x = unlist(nomesTabelas),
+    .p = \(nomeTabela) nrow(DBI::dbGetQuery(
+      conn = ConexaoDB(),
+      statement = glue::glue("SELECT 1 FROM {nomeTabela} FETCH FIRST 1 ROW ONLY")
+    )) == 0L
+  )
+  # Interrompe quando alguma lineage esta vazia
+  if(length(tabelasVazias) > 0L){
+    listaVazias <- paste(tabelasVazias, collapse = ", ")
+    cli::cli_abort("As tabelas das lineages estão vazias: {listaVazias}. Execute de novo as lineages antes da feature store.")
+  }
+
   ## Criacao do join group
   # Cria join group para acelerar processamento de joins
   DbCreateJoinGroup(
