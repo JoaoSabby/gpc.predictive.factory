@@ -12,11 +12,10 @@
 #'
 #' @details
 #' O modelo é identificado pela variável de ambiente `GPC_PREDICTIVE_FACTORY_RUN_CONFIG`,
-#' definida por `ConfigurePredictiveModelRun()`. Quando a variável não existe, é usado o
-#' valor de referência `"DESERCAO_202601_P03_A06_H36"`, útil em sessões interativas de
-#' desenvolvimento. Se a variável não existe e o arquivo de referência também não, a
-#' função retorna `NULL` sem erro: é o caso da primeira carga de `_Setup.R` em `_Main.R`,
-#' antes de `ConfigurePredictiveModelRun()`.
+#' definida por `ConfigurePredictiveModelRun()`. Quando a variável não existe ou está
+#' vazia, a função retorna `NULL` sem erro: é o caso da primeira carga de `_Setup.R` em
+#' `_Main.R`, antes de `ConfigurePredictiveModelRun()`. Não há modelo padrão, para que uma
+#' sessão não receba a configuração de outra learning task.
 #'
 #' O arquivo é procurado em
 #' `{DirDados}/gpc.predictive.factory/Dados/{idModel}/_PredictiveModelRunConfig.yaml`. Os
@@ -82,16 +81,16 @@ LoadPredictiveModelRunConfig <- function(){
   
   ## Identificacao do modelo em execucao
   # Busca idModel
-  idModel <- Sys.getenv("GPC_PREDICTIVE_FACTORY_RUN_CONFIG", unset = "DESERCAO_202601_P03_A06_H36")
-  
-  # Arquivo de configuracoes
-  yamlModelRunConfig <- glue::glue("{Sys.getenv('DirDados')}/gpc.predictive.factory/Dados/{idModel}/_PredictiveModelRunConfig.yaml")
+  idModel <- Sys.getenv("GPC_PREDICTIVE_FACTORY_RUN_CONFIG", unset = "")
   
   # Sem configuracao definida (primeira carga do _Setup.R em _Main.R), segue sem carregar;
   # a configuracao e lida no processo do targets, apos ConfigurePredictiveModelRun()
-  if(!file.exists(yamlModelRunConfig) && !nzchar(Sys.getenv("GPC_PREDICTIVE_FACTORY_RUN_CONFIG"))){
+  if(!nzchar(idModel)){
     return(invisible(NULL))
   }
+
+  # Arquivo de configuracoes
+  yamlModelRunConfig <- glue::glue("{Sys.getenv('DirDados')}/gpc.predictive.factory/Dados/{idModel}/_PredictiveModelRunConfig.yaml")
 
   # Arquivo na encontrado
   if(!file.exists(yamlModelRunConfig)){
