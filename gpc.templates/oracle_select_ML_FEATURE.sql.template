@@ -1,0 +1,86 @@
+/*
+#' @title Consulta das features de um cliente com a geração e a lineage
+#'
+#' @description
+#' Consulta usada por `DbQuery_ML_FEATURE()`. Abre em linhas as features de um cliente
+#' na `ML_FEATURE_STORE`, com a geração (`ML_FEATURE_GENERATION`) e a última etapa da
+#' lineage que gerou cada feature (`ML_FEATURE_LINEAGE`).
+#'
+#' @details
+#' Bind variables, na ordem: `:1` data de referência (texto `AAAA-MM-DD`), `:2` janela de
+#' histórico, `:3` janela de agregação e `:4` cliente. Cada uma aparece uma única vez,
+#' porque o `ROracle` liga os valores pela posição.
+#'
+#' Tags:
+#'
+#' - `{{tag_distinct}}`: `DISTINCT ` ou vazio;
+#' - `{{tag_columns}}`: colunas devolvidas;
+#' - `{{tag_feature_text_columns}}`: colunas de feature da store convertidas em texto,
+#'   cada uma precedida de vírgula;
+#' - `{{tag_feature_unpivot_columns}}`: lista do `UNPIVOT` (`"Coluna" AS 'Coluna'`).
+#'
+#' A ligação com a lineage usa a lista `table_columns` da última etapa de cada lineage
+#' (a tabela final, de onde a feature store copia as colunas).
+#'
+#' @md
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+*/
+-- Features de um cliente com a geracao e a lineage de cada uma
+WITH g AS (
+  SELECT ID_ML_FEATURE_GENERATION, DATA_REFERENCIA, LANDMARK_WINDOW, SUMMARY_WINDOW
+    FROM ML_FEATURE_GENERATION
+   WHERE DATA_REFERENCIA = TO_DATE(:1, 'YYYY-MM-DD')
+     AND LANDMARK_WINDOW = :2
+     AND SUMMARY_WINDOW = :3
+),
+f AS (
+  SELECT *
+    FROM (
+      SELECT s.ID_ML_FEATURE_GENERATION, s.SEQUENCIA_CLIENTE{{tag_feature_text_columns}}
+        FROM ML_FEATURE_STORE s
+        JOIN g
+          ON g.ID_ML_FEATURE_GENERATION = s.ID_ML_FEATURE_GENERATION
+         AND g.DATA_REFERENCIA = s.DATA_REFERENCIA
+       WHERE s.SEQUENCIA_CLIENTE = :4
+    )
+    UNPIVOT INCLUDE NULLS (FEATURE_VALUE FOR FEATURE_NAME IN ({{tag_feature_unpivot_columns}}))
+),
+e AS (
+  SELECT l.ID_ML_FEATURE_GENERATION, l.LINEAGE_NAME, j.*,
+         MAX(j.STEP_NUMBER) OVER (PARTITION BY l.LINEAGE_NAME) AS LAST_STEP_NUMBER
+    FROM ML_FEATURE_LINEAGE l
+    JOIN g
+      ON g.ID_ML_FEATURE_GENERATION = l.ID_ML_FEATURE_GENERATION
+   CROSS APPLY JSON_TABLE(
+     l.LINEAGE_CONTENT FORMAT JSON, '$.steps[*]'
+     COLUMNS (
+       STEP_NUMBER    FOR ORDINALITY,
+       TAG_ID         VARCHAR2(128)  PATH '$.tag_id',
+       SQL_ID         VARCHAR2(13)   PATH '$.sql_id',
+       TABLE_NAME     VARCHAR2(128)  PATH '$.query.template_parameters.table_name',
+       BIND_VARIABLES VARCHAR2(4000) PATH '$.query.template_parameters.bind_variables',
+       QUERY_SHA256   VARCHAR2(64)   PATH '$.query.query_sha256',
+       QUERY_TEXT     CLOB           PATH '$.query.query_text',
+       NESTED PATH '$.table_columns[*]?(exists(@.COLUMN_ID))' COLUMNS (
+         COLUMN_NAME  VARCHAR2(128)  PATH '$."COLUMN_NAME"',
+         DATA_TYPE    VARCHAR2(128)  PATH '$."DATA_TYPE"'
+       )
+     )
+   ) j
+)
+SELECT {{tag_distinct}}{{tag_columns}}
+  FROM (
+    SELECT g.ID_ML_FEATURE_GENERATION, g.DATA_REFERENCIA, g.LANDMARK_WINDOW,
+           g.SUMMARY_WINDOW, f.SEQUENCIA_CLIENTE, f.FEATURE_NAME, f.FEATURE_VALUE,
+           e.LINEAGE_NAME, e.STEP_NUMBER, e.TAG_ID, e.TABLE_NAME, e.DATA_TYPE, e.SQL_ID,
+           e.BIND_VARIABLES, e.QUERY_SHA256, e.QUERY_TEXT
+      FROM f
+      JOIN g
+        ON g.ID_ML_FEATURE_GENERATION = f.ID_ML_FEATURE_GENERATION
+      LEFT JOIN e
+        ON e.COLUMN_NAME = f.FEATURE_NAME
+       AND e.STEP_NUMBER = e.LAST_STEP_NUMBER
+  )
+ ORDER BY FEATURE_NAME

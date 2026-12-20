@@ -1,16 +1,17 @@
-#' @title Consultar o Modelo para um Cliente pela Macro VW_ML_MODEL
+#' @title Consultar o Modelo para um Cliente: Registro, Target, Predição e Artefatos
 #'
 #' @usage
-#' DbQuery_VW_ML_MODEL(targetModel, predictionHorizon, dataReferencia, landmarkWindow,
+#' DbQuery_ML_MODEL(targetModel, predictionHorizon, dataReferencia, landmarkWindow,
 #'   summaryWindow, sequenciaCliente, modelTarget = FALSE, modelPrediction = FALSE,
 #'   modelArtifact = FALSE)
 #'
 #' @description
 #' `r lifecycle::badge("experimental")`
 #'
-#' Consulta no Oracle Database a macro de tabela `VW_ML_MODEL`, que junta o registro do
-#' modelo, o target e a predição de um cliente e os artefatos do modelo, e devolve o
-#' resultado em um tibble. Os filtros vão como bind variables.
+#' Consulta no Oracle Database o registro do modelo (`ML_MODEL_REGISTRY`), o target
+#' (`ML_MODEL_TARGET`) e a predição (`ML_MODEL_PREDICTION`) de um cliente e os artefatos
+#' do modelo (`ML_MODEL_ARTIFACT`), pelo template `oracle_select_ML_MODEL.sql.template`,
+#' e devolve um tibble. Os filtros vão como bind variables.
 #'
 #' @details
 #' O registro do modelo (`ID_ML_MODEL_REGISTRY` a `CREATED_AT`) vem sempre, e a
@@ -34,19 +35,20 @@
 #'
 #' `dataReferencia` é a data da geração de features do treino. A data vai como texto
 #' `AAAA-MM-DD` e é convertida no SQL por `TO_DATE`, ainda como bind variable, para não
-#' depender do fuso da sessão do R e do Oracle. A macro é criada por
-#' `DeployOracle()` (template `oracle_create_function_VW_ML_MODEL.sql.template`).
+#' depender do fuso da sessão do R e do Oracle. Sem target nem predição do cliente, o
+#' registro e os artefatos vêm com as colunas do cliente nulas.
 #'
 #' @section Funções Chamadas:
 #' ```{mermaid}
 #' flowchart LR
-#'   DbQuery_VW_ML_MODEL --> ConexaoDB
-#'   DbQuery_VW_ML_MODEL --> dbGetQuery
+#'   DbQuery_ML_MODEL --> TemplateRender
+#'   DbQuery_ML_MODEL --> ConexaoDB
+#'   DbQuery_ML_MODEL --> dbGetQuery
 #' ```
 #'
 #' @section Estrutura da Função:
-#' `r flow_embed(flow_view(DbQuery_VW_ML_MODEL, code = FALSE),
-#'   "DbQuery_VW_ML_MODEL_fluxo")`
+#' `r flow_embed(flow_view(DbQuery_ML_MODEL, code = FALSE),
+#'   "DbQuery_ML_MODEL_fluxo")`
 #'
 #' @param targetModel Vetor de caracteres de comprimento 1 com o target do modelo.
 #' @param predictionHorizon Inteiro de comprimento 1 com o horizonte de predição.
@@ -63,7 +65,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' modelo <- DbQuery_VW_ML_MODEL(
+#' modelo <- DbQuery_ML_MODEL(
 #'   targetModel = "OF_INFLOW",
 #'   predictionHorizon = 3L,
 #'   dataReferencia = as.Date("2026-08-01"),
@@ -75,16 +77,16 @@
 #' )
 #' }
 #'
-#' @seealso \code{\link{DbQuery_VW_ML_FEATURE}}, \code{\link{DbQuery_VW_ML_FEATURE_LINEAGE}}
+#' @seealso \code{\link{DbQuery_ML_FEATURE}}, \code{\link{DbQuery_VW_ML_FEATURE_LINEAGE}}
 #'
 #' @references
-#' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.
-#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/SQL_MACRO-clause.html}
+#' Oracle. Database SQL Language Reference 19c: JSON_SERIALIZE e TO_CLOB.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/}
 #'
 #' @importFrom DBI dbGetQuery
 #'
 #' @export
-DbQuery_VW_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
+DbQuery_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
   landmarkWindow, summaryWindow, sequenciaCliente, modelTarget = FALSE,
   modelPrediction = FALSE, modelArtifact = FALSE){
 
@@ -105,7 +107,7 @@ DbQuery_VW_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
 
   # Interrompe quando algum filtro nao tem valor unico
   if(!isFiltroUnico){
-    cli::cli_abort("Os filtros da VW_ML_MODEL devem ter um único valor, sem NA.")
+    cli::cli_abort("Os filtros da DbQuery_ML_MODEL devem ter um único valor, sem NA.")
   }
 
   # Interrompe quando target ou predicao nao e TRUE ou FALSE
@@ -165,13 +167,13 @@ DbQuery_VW_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
     origens <- c("TARGET", "PREDICTION")
   }
 
-  # Valores das bind variables, na ordem dos marcadores
+  # Valores das bind variables, na ordem dos marcadores do template
   valores <- list(
-    targetModel = as.character(targetModel),
-    predictionHorizon = as.integer(predictionHorizon),
     dataReferencia = as.character(as.Date(dataReferencia)),
     landmarkWindow = as.integer(landmarkWindow),
     summaryWindow = as.integer(summaryWindow),
+    predictionHorizon = as.integer(predictionHorizon),
+    targetModel = as.character(targetModel),
     sequenciaCliente = as.integer(sequenciaCliente),
     origem1 = origens[1L],
     origem2 = origens[length(origens)]
@@ -180,12 +182,19 @@ DbQuery_VW_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
   # Sem artefatos, as linhas repetidas por artefato saem com DISTINCT
   distinto <- "DISTINCT "
   filtroArtefato <- ""
-  ordemArtefato <- ""
+  filtroLinha <- ""
+  ordem <- "ORIGEM DESC, DATA_REFERENCIA_CLIENTE"
 
   # Com artefatos, sem DISTINCT (colunas CLOB) e com ordem pelo objeto
   if(isArtefatoLigado){
     distinto <- ""
-    ordemArtefato <- ", ARTIFACT_OBJECT"
+    ordem <- "ORIGEM DESC, DATA_REFERENCIA_CLIENTE, ARTIFACT_OBJECT"
+  }
+
+  # So artefatos: a primeira linha de cada objeto, qualquer que seja a origem
+  if(isApenasArtefato){
+    filtroLinha <- " WHERE NR = 1"
+    ordem <- "ARTIFACT_OBJECT"
   }
 
   # Com nomes de objetos, filtra os artefatos por bind variables
@@ -193,30 +202,21 @@ DbQuery_VW_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
     nomesObjetos <- paste0("artifactObject", seq_along(modelArtifact))
     valores[nomesObjetos] <- as.list(modelArtifact)
     marcadores <- paste0(":", 8L + seq_along(modelArtifact), collapse = ", ")
-    filtroArtefato <- glue::glue(" AND ARTIFACT_OBJECT IN ({marcadores})")
+    filtroArtefato <- glue::glue(" AND b.ARTIFACT_OBJECT IN ({marcadores})")
   }
 
   ## Consulta
-  # Macro filtrada pela origem e pelos objetos, com os filtros como binds posicionais
-  fonte <- glue::glue(
-    "VW_ML_MODEL(:1, :2, TO_DATE(:3, 'YYYY-MM-DD'), :4, :5, :6) v ",
-    "WHERE ORIGEM IN (:7, :8){filtroArtefato}"
-  )
-
-  # Consulta com uma linha por registro do cliente (e por artefato, quando pedido)
-  consulta <- glue::glue(
-    "SELECT {distinto}{listaColunas} FROM {fonte} ",
-    "ORDER BY ORIGEM DESC, DATA_REFERENCIA_CLIENTE{ordemArtefato}"
-  )
-
-  # So artefatos: a primeira linha de cada objeto, qualquer que seja a origem
-  if(isApenasArtefato){
-    consulta <- glue::glue(
-      "SELECT {listaColunas} FROM (",
-      "SELECT v.*, ROW_NUMBER() OVER (PARTITION BY ARTIFACT_OBJECT ORDER BY ORIGEM) AS NR ",
-      "FROM {fonte}) WHERE NR = 1 ORDER BY ARTIFACT_OBJECT"
+  # Monta a consulta pelo template, com os filtros como bind variables posicionais
+  consulta <- TemplateRender(
+    fileTemplate = "oracle_select_ML_MODEL.sql",
+    tagsTemplate = list(
+      tag_distinct = distinto,
+      tag_columns = listaColunas,
+      tag_artifact_filter = filtroArtefato,
+      tag_row_filter = filtroLinha,
+      tag_order = ordem
     )
-  }
+  )
 
   # Executa a consulta
   modelo <- DBI::dbGetQuery(

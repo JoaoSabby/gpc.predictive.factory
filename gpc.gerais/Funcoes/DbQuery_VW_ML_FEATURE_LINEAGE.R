@@ -48,7 +48,7 @@
 #' )
 #' }
 #'
-#' @seealso \code{\link{DbQuery_VW_ML_FEATURE}}, \code{\link{DbQuery_VW_ML_MODEL}}
+#' @seealso \code{\link{DbQuery_ML_FEATURE}}, \code{\link{DbQuery_ML_MODEL}}
 #'
 #' @references
 #' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.

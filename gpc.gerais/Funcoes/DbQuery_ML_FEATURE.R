@@ -1,14 +1,15 @@
-#' @title Consultar as Features de um Cliente pela Macro VW_ML_FEATURE
+#' @title Consultar as Features de um Cliente com a Geração e a Lineage
 #'
 #' @usage
-#' DbQuery_VW_ML_FEATURE(dataReferencia, landmarkWindow, summaryWindow,
+#' DbQuery_ML_FEATURE(dataReferencia, landmarkWindow, summaryWindow,
 #'   sequenciaCliente, featureStore = FALSE, featureLineage = FALSE)
 #'
 #' @description
 #' `r lifecycle::badge("experimental")`
 #'
-#' Consulta no Oracle Database a macro de tabela `VW_ML_FEATURE`, que abre uma linha por
-#' feature de um cliente em uma geração, e devolve o resultado em um tibble. Os filtros
+#' Consulta no Oracle Database as features de um cliente em uma geração, uma linha por
+#' feature, juntando `ML_FEATURE_GENERATION`, `ML_FEATURE_STORE` e `ML_FEATURE_LINEAGE`
+#' pelo template `oracle_select_ML_FEATURE.sql.template`, e devolve um tibble. Os filtros
 #' vão como bind variables, então consultas de clientes ou gerações diferentes reusam o
 #' mesmo cursor.
 #'
@@ -24,20 +25,22 @@
 #' | `featureLineage` | `LINEAGE_NAME`, `STEP_NUMBER`, `TAG_ID`, `TABLE_NAME`, `DATA_TYPE`, `SQL_ID`, `BIND_VARIABLES`, `QUERY_SHA256` e `QUERY_TEXT` da última etapa da lineage que gerou a feature |
 #'
 #' Sem o bloco `featureLineage`, o `QUERY_TEXT` (`CLOB`) não é lido e as linhas repetidas
-#' (feature presente em mais de uma lineage) são removidas com `DISTINCT`. A macro é criada
-#' por `DeployOracle()` (template `oracle_create_function_VW_ML_FEATURE.sql.template`).
+#' (feature presente em mais de uma lineage) são removidas com `DISTINCT`. As colunas de
+#' feature são lidas de `USER_TAB_COLUMNS` a cada chamada, então uma feature nova entra
+#' sem manutenção; os números saem com ponto decimal e zero à esquerda (`0.5`).
 #' A data vai como texto `AAAA-MM-DD` e é convertida no SQL por `TO_DATE`, ainda como
 #' bind variable, para não depender do fuso da sessão do R e do Oracle.
 #'
 #' @section Funções Chamadas:
 #' ```{mermaid}
 #' flowchart LR
-#'   DbQuery_VW_ML_FEATURE --> ConexaoDB
-#'   DbQuery_VW_ML_FEATURE --> dbGetQuery
+#'   DbQuery_ML_FEATURE --> TemplateRender
+#'   DbQuery_ML_FEATURE --> ConexaoDB
+#'   DbQuery_ML_FEATURE --> dbGetQuery
 #' ```
 #'
 #' @section Estrutura da Função:
-#' `r flow_embed(flow_view(DbQuery_VW_ML_FEATURE, code = FALSE),
+#' `r flow_embed(flow_view(DbQuery_ML_FEATURE, code = FALSE),
 #'   "DbQuery_VW_ML_FEATURE_fluxo")`
 #'
 #' @param dataReferencia `Date` de comprimento 1 com a data de referência da geração.
@@ -53,7 +56,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' features <- DbQuery_VW_ML_FEATURE(
+#' features <- DbQuery_ML_FEATURE(
 #'   dataReferencia = as.Date("2026-08-01"),
 #'   landmarkWindow = 12L,
 #'   summaryWindow = 3L,
@@ -62,16 +65,16 @@
 #' )
 #' }
 #'
-#' @seealso \code{\link{DbQuery_VW_ML_FEATURE_LINEAGE}}, \code{\link{DbQuery_VW_ML_MODEL}}
+#' @seealso \code{\link{DbQuery_VW_ML_FEATURE_LINEAGE}}, \code{\link{DbQuery_ML_MODEL}}
 #'
 #' @references
-#' Oracle. Database PL/SQL Language Reference 19c: SQL_MACRO Clause.
-#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/SQL_MACRO-clause.html}
+#' Oracle. Database SQL Language Reference 19c: UNPIVOT e JSON_TABLE.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/SELECT.html}
 #'
 #' @importFrom DBI dbGetQuery
 #'
 #' @export
-DbQuery_VW_ML_FEATURE <- function(dataReferencia, landmarkWindow, summaryWindow,
+DbQuery_ML_FEATURE <- function(dataReferencia, landmarkWindow, summaryWindow,
   sequenciaCliente, featureStore = FALSE, featureLineage = FALSE){
 
   ## Validacao
@@ -84,7 +87,7 @@ DbQuery_VW_ML_FEATURE <- function(dataReferencia, landmarkWindow, summaryWindow,
 
   # Interrompe quando algum filtro nao tem valor unico
   if(!isFiltroUnico){
-    cli::cli_abort("Os filtros da VW_ML_FEATURE devem ter um único valor, sem NA.")
+    cli::cli_abort("Os filtros da DbQuery_ML_FEATURE devem ter um único valor, sem NA.")
   }
 
   # Interrompe quando algum bloco nao e TRUE ou FALSE
@@ -119,15 +122,49 @@ DbQuery_VW_ML_FEATURE <- function(dataReferencia, landmarkWindow, summaryWindow,
     distinto <- "DISTINCT "
   }
 
+  ## Features da store
+  # Colunas de feature da store, na ordem da tabela
+  colunasStore <- DBI::dbGetQuery(
+    conn = ConexaoDB(),
+    statement = paste(
+      "SELECT COLUMN_NAME, DATA_TYPE FROM USER_TAB_COLUMNS",
+      "WHERE TABLE_NAME = 'ML_FEATURE_STORE'",
+      "AND COLUMN_NAME NOT IN ('ID_ML_FEATURE_GENERATION', 'DATA_REFERENCIA',",
+      "'SEQUENCIA_CLIENTE') ORDER BY COLUMN_ID"
+    )
+  )
+  nomesFeatures <- colunasStore$COLUMN_NAME
+
+  # Valor em texto: numero com ponto decimal e zero a esquerda, demais pelo TO_CHAR
+  colunasTexto <- data.table::fifelse(
+    test = colunasStore$DATA_TYPE == "NUMBER",
+    yes = glue::glue(
+      "RTRIM(TO_CHAR(s.\"{nomesFeatures}\", 'FM99999999999999999990D99999999', ",
+      "'NLS_NUMERIC_CHARACTERS=''.,'''), '.')"
+    ),
+    no = glue::glue("TO_CHAR(s.\"{nomesFeatures}\")")
+  )
+  colunasTexto <- glue::glue(", {colunasTexto} AS \"{nomesFeatures}\"")
+
+  # Lista do UNPIVOT, com o nome da coluna como nome da feature
+  colunasUnpivot <- glue::glue("\"{nomesFeatures}\" AS '{nomesFeatures}'")
+
   ## Consulta
-  # Consulta a macro com os filtros como bind variables posicionais
+  # Monta a consulta pelo template, com os filtros como bind variables posicionais
+  consulta <- TemplateRender(
+    fileTemplate = "oracle_select_ML_FEATURE.sql",
+    tagsTemplate = list(
+      tag_distinct = distinto,
+      tag_columns = listaColunas,
+      tag_feature_text_columns = paste(colunasTexto, collapse = ""),
+      tag_feature_unpivot_columns = paste(colunasUnpivot, collapse = ", ")
+    )
+  )
+
+  # Executa a consulta
   features <- DBI::dbGetQuery(
     conn = ConexaoDB(),
-    statement = glue::glue(
-      "SELECT {distinto}{listaColunas} ",
-      "FROM VW_ML_FEATURE(TO_DATE(:1, 'YYYY-MM-DD'), :2, :3, :4) ",
-      "ORDER BY FEATURE_NAME"
-    ),
+    statement = consulta,
     data = tibble::tibble(
       dataReferencia = as.character(as.Date(dataReferencia)),
       landmarkWindow = as.integer(landmarkWindow),
