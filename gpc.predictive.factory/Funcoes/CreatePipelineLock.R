@@ -76,7 +76,7 @@ CreatePipelineLock <- function(descricao){
     text = c(
       descricao,
       paste("pid:", Sys.getpid()),
-      paste("inicio:", format(Sys.time(), "%Y-%m-%d %H:%M:%S"))
+      paste("inicio:", stringi::stri_datetime_format(Sys.time(), "yyyy-MM-dd HH:mm:ss"))
     ),
     con = arquivoLock
   )

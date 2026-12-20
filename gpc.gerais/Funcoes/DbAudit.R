@@ -173,7 +173,7 @@ DbAudit <- function(tagId, nomeTabela, query = NULL){
   auditNodes <- auditNodes[names(sqlScripts)]
 
   # Registra o instante da coleta em RFC 3339 (fuso com dois pontos)
-  collectedAt <- sub("([0-9]{2})([0-9]{2})$", "\\1:\\2", format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"))
+  collectedAt <- stringi::stri_datetime_format(Sys.time(), "yyyy-MM-dd'T'HH:mm:ssxxx")
 
   # Monta o documento: identificacao, query, scripts e um no por script
   auditDocument <- c(

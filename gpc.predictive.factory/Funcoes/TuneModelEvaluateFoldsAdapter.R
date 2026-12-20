@@ -117,7 +117,7 @@ TuneModelEvaluateFoldsAdapter <- function(
       "min_child_weight {params$min_child_weight} | gamma {params$min_split_loss} | ",
       "lambda {params$reg_lambda} | subsample {params$subsample} | ",
       "colsample_bytree {params$colsample_bytree} | score {candidateResult$Score} | ",
-      "tempo {format(Sys.time() - inicio)}"
+      "tempo {round(as.numeric(difftime(Sys.time(), inicio, units = 'mins')), 2)} min"
     )
   }
   # Atualiza o contador de iteracoes da otimizacao

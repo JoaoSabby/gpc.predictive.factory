@@ -114,7 +114,7 @@ Publish_ML_FEATURE_GENERATION <- function(
 
   ## Contexto novo
   # Identificador provisorio: negativo do mes AAAAMM
-  idProvisorio <- -as.integer(format(dataGeracao, "%Y%m"))
+  idProvisorio <- -as.integer(lubridate::year(dataGeracao) * 100L + lubridate::month(dataGeracao))
   # Contrato da geracao com as lineages registradas no ambiente
   contratoGeracao <- jsonlite::toJSON(
     x = list(

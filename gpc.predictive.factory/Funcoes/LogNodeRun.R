@@ -111,7 +111,7 @@ LogNodeRun <- function(
   
   ## Coleta dos metadados de inicio
   # Metadados Globais do Ambiente
-  sufixoTempo <- format(Sys.time(), "%Y%m%d_%H%M%S")
+  sufixoTempo <- stringi::stri_datetime_format(Sys.time(), "yyyyMMdd_HHmmss")
   masterPid <- Sys.getenv("MASTER_PID")
   workerPid <- Sys.getpid()
   isWorker <- if(masterPid != "") as.character(workerPid) != masterPid else FALSE

@@ -129,7 +129,7 @@ Publish_ML_FEATURE_LINEAGE <- function(
   contratoLineage <- jsonlite::toJSON(
     x = list(
       eventType = "COMPLETE",
-      eventTime = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
+      eventTime = stringi::stri_datetime_format(Sys.time(), "yyyy-MM-dd'T'HH:mm:ssxxx"),
       producer = "urn:predictive-factory:producer:r-predictive-factory",
       schemaURL = "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
       job = list(namespace = "predictive_factory", name = tolower(lineageName)),
