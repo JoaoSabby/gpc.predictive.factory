@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modelo das tabelas ML_*</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif; background: #f5f5f5; color: #2d3142; padding: 2.5rem 2rem; }
+    .frame { max-width: 1324px; margin: 0 auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #4f5d75; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', Georgia, serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 0.5rem; }
+    .lede { font-size: 0.9rem; color: #4f5d75; max-width: 78ch; margin-bottom: 1.5rem; line-height: 1.5; }
+    .wrap { overflow-x: auto; }
+    .wrap > svg, .wrap > img { width: 100%; min-width: 1260px; display: block; }
+    
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">gpc.predictive.factory · modelo de dados</p>
+    <h1>Modelo das tabelas ML_*</h1>
+    <p class="lede">Tabelas ML_* criadas por <code>Sources/oracle_predictive_factory_create_tables_ML.sql</code> no Oracle e espelhadas no DuckDB nativo (<code>dk</code>). Uma geração de features (data de referência e janelas) é reaproveitada por todos os modelos que a usam; cada execução registra um modelo com seu target, suas predições e seus artefatos.</p>
+    <div class="wrap">
+<svg viewBox="0 0 1260 690" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="modelo_er-title modelo_er-desc">
+<title id="modelo_er-title">Modelo das tabelas ML_* da Predictive Factory</title>
+<desc id="modelo_er-desc">Modelo entidade-relacionamento das tabelas ML_*: a geração de features (ML_FEATURE_GENERATION) é o centro e alimenta a lineage, a feature store e o registro do modelo, que por sua vez agrupa target, predições e artefatos, estes classificados pela biblioteca de artefatos.</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+  <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+  <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<path d="M 480,88 L 340,88" fill="none" stroke="#4f5d75" stroke-width="1"/>
+<path d="M 480,136 L 428,136 Q 420,136 420,144 L 420,278 Q 420,286 412,286 L 340,286" fill="none" stroke="#4f5d75" stroke-width="1"/>
+<path d="M 630,170 L 630,232" fill="none" stroke="#4f5d75" stroke-width="1"/>
+<path d="M 780,260 L 844,260 Q 852,260 852,252 L 852,144 Q 852,136 860,136 L 920,136" fill="none" stroke="#4f5d75" stroke-width="1"/>
+<path d="M 780,316 L 920,316" fill="none" stroke="#4f5d75" stroke-width="1"/>
+<path d="M 630,396 L 630,460" fill="none" stroke="#4f5d75" stroke-width="1"/>
+<path d="M 340,520 L 480,520" fill="none" stroke="#4f5d75" stroke-width="1"/>
+<rect x="480" y="48" width="300" height="122" rx="6" fill="#f5f5f5"/>
+<rect x="480" y="48" width="300" height="122" rx="6" fill="#ffffff" stroke="#bf4520" stroke-width="1.4"/>
+<rect x="480" y="48" width="300" height="40" rx="6" fill="rgba(191,69,32,0.08)"/>
+<line x1="480" y1="88" x2="780" y2="88" stroke="#bf4520" stroke-width="0.8"/>
+<text x="492" y="63" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#bf4520" font-weight="600" letter-spacing="0.14em">FEATURES</text>
+<text x="492" y="80" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#2d3142" font-weight="600">ML_FEATURE_GENERATION</text>
+<text x="492" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="514" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_FEATURE_GENERATION</text>
+<text x="768" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="492" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">DATA_REFERENCIA</text>
+<text x="768" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">DATE</text>
+<text x="492" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">LANDMARK_WINDOW</text>
+<text x="768" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(3)</text>
+<text x="492" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">SUMMARY_WINDOW</text>
+<text x="768" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(3)</text>
+<text x="492" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">LINEAGE_CONTRACT</text>
+<text x="768" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">BLOB · JSON</text>
+<rect x="40" y="48" width="300" height="122" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="48" width="300" height="122" rx="6" fill="#ffffff" stroke="rgba(63,106,148,0.8)" stroke-width="1"/>
+<rect x="40" y="48" width="300" height="40" rx="6" fill="rgba(63,106,148,0.1)"/>
+<line x1="40" y1="88" x2="340" y2="88" stroke="rgba(63,106,148,0.8)" stroke-width="0.8"/>
+<text x="52" y="63" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#3f6a94" font-weight="600" letter-spacing="0.14em">FEATURES</text>
+<text x="52" y="80" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#2d3142" font-weight="600">ML_FEATURE_LINEAGE</text>
+<text x="52" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#→</text>
+<text x="74" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_FEATURE_GENERATION</text>
+<text x="328" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="52" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="74" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">LINEAGE_NAME</text>
+<text x="328" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(60)</text>
+<text x="52" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">DATA_REFERENCIA</text>
+<text x="328" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">DATE</text>
+<text x="52" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">LINEAGE_CONTRACT</text>
+<text x="328" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">BLOB · JSON</text>
+<text x="52" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">LINEAGE_CONTENT</text>
+<text x="328" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">BLOB</text>
+<rect x="40" y="232" width="300" height="108" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="232" width="300" height="108" rx="6" fill="#ffffff" stroke="rgba(63,106,148,0.8)" stroke-width="1"/>
+<rect x="40" y="232" width="300" height="40" rx="6" fill="rgba(63,106,148,0.1)"/>
+<line x1="40" y1="272" x2="340" y2="272" stroke="rgba(63,106,148,0.8)" stroke-width="0.8"/>
+<text x="52" y="247" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#3f6a94" font-weight="600" letter-spacing="0.14em">FEATURES</text>
+<text x="52" y="264" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#2d3142" font-weight="600">ML_FEATURE_STORE</text>
+<text x="52" y="288" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#→</text>
+<text x="74" y="288" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_FEATURE_GENERATION</text>
+<text x="328" y="288" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="52" y="302" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="74" y="302" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">DATA_REFERENCIA</text>
+<text x="328" y="302" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">DATE</text>
+<text x="52" y="316" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="74" y="316" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">SEQUENCIA_CLIENTE</text>
+<text x="328" y="316" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(9)</text>
+<text x="52" y="330" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="330" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">"AgenciaDigital" … "Idade" …</text>
+<text x="328" y="330" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">109 features</text>
+<rect x="480" y="232" width="300" height="164" rx="6" fill="#f5f5f5"/>
+<rect x="480" y="232" width="300" height="164" rx="6" fill="#ffffff" stroke="rgba(63,122,82,0.8)" stroke-width="1"/>
+<rect x="480" y="232" width="300" height="40" rx="6" fill="rgba(63,122,82,0.1)"/>
+<line x1="480" y1="272" x2="780" y2="272" stroke="rgba(63,122,82,0.8)" stroke-width="0.8"/>
+<text x="492" y="247" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#3f7a52" font-weight="600" letter-spacing="0.14em">MODELO</text>
+<text x="492" y="264" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#2d3142" font-weight="600">ML_MODEL_REGISTRY</text>
+<text x="492" y="288" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="514" y="288" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_MODEL_REGISTRY</text>
+<text x="768" y="288" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="492" y="302" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="302" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">DATA_REFERENCIA</text>
+<text x="768" y="302" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">DATE</text>
+<text x="492" y="316" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600">→</text>
+<text x="514" y="316" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ID_ML_FEATURE_GENERATION</text>
+<text x="768" y="316" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="492" y="330" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="330" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">PREDICTION_HORIZON</text>
+<text x="768" y="330" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(2)</text>
+<text x="492" y="344" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="344" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">TARGET_MODEL</text>
+<text x="768" y="344" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(50)</text>
+<text x="492" y="358" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="358" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ORCHESTRATOR</text>
+<text x="768" y="358" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(10)</text>
+<text x="492" y="372" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="372" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">RUNTIME_LANGUAGE</text>
+<text x="768" y="372" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(10)</text>
+<text x="492" y="386" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="386" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">CREATED_AT</text>
+<text x="768" y="386" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">TIMESTAMP TZ</text>
+<rect x="920" y="48" width="300" height="178" rx="6" fill="#f5f5f5"/>
+<rect x="920" y="48" width="300" height="178" rx="6" fill="#ffffff" stroke="rgba(63,122,82,0.8)" stroke-width="1"/>
+<rect x="920" y="48" width="300" height="40" rx="6" fill="rgba(63,122,82,0.1)"/>
+<line x1="920" y1="88" x2="1220" y2="88" stroke="rgba(63,122,82,0.8)" stroke-width="0.8"/>
+<text x="932" y="63" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#3f7a52" font-weight="600" letter-spacing="0.14em">MODELO</text>
+<text x="932" y="80" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#2d3142" font-weight="600">ML_MODEL_TARGET</text>
+<text x="932" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#→</text>
+<text x="954" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_MODEL_REGISTRY</text>
+<text x="1208" y="104" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="932" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600">→</text>
+<text x="954" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ID_ML_FEATURE_GENERATION</text>
+<text x="1208" y="118" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="932" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="954" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">DATA_REFERENCIA</text>
+<text x="1208" y="132" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">DATE</text>
+<text x="932" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="954" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">SEQUENCIA_CLIENTE</text>
+<text x="1208" y="146" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(9)</text>
+<text x="932" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="954" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">EVENT_DATE</text>
+<text x="1208" y="160" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">DATE</text>
+<text x="932" y="174" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="954" y="174" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">RESAMPLE_SPLIT</text>
+<text x="1208" y="174" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(16)</text>
+<text x="932" y="188" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="954" y="188" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">RESAMPLE_WEIGHT</text>
+<text x="1208" y="188" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8,4)</text>
+<text x="932" y="202" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="954" y="202" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">TARGET_VALUE</text>
+<text x="1208" y="202" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(18,6)</text>
+<text x="932" y="216" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="954" y="216" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">TARGET_CLASS</text>
+<text x="1208" y="216" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(30)</text>
+<rect x="920" y="264" width="300" height="150" rx="6" fill="#f5f5f5"/>
+<rect x="920" y="264" width="300" height="150" rx="6" fill="#ffffff" stroke="rgba(63,122,82,0.8)" stroke-width="1"/>
+<rect x="920" y="264" width="300" height="40" rx="6" fill="rgba(63,122,82,0.1)"/>
+<line x1="920" y1="304" x2="1220" y2="304" stroke="rgba(63,122,82,0.8)" stroke-width="0.8"/>
+<text x="932" y="279" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#3f7a52" font-weight="600" letter-spacing="0.14em">MODELO</text>
+<text x="932" y="296" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#2d3142" font-weight="600">ML_MODEL_PREDICTION</text>
+<text x="932" y="320" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#→</text>
+<text x="954" y="320" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_MODEL_REGISTRY</text>
+<text x="1208" y="320" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="932" y="334" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600">→</text>
+<text x="954" y="334" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ID_ML_FEATURE_GENERATION</text>
+<text x="1208" y="334" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="932" y="348" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="954" y="348" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">DATA_REFERENCIA</text>
+<text x="1208" y="348" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">DATE</text>
+<text x="932" y="362" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="954" y="362" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">SEQUENCIA_CLIENTE</text>
+<text x="1208" y="362" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(9)</text>
+<text x="932" y="376" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="954" y="376" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">PREDICTION_VALUE</text>
+<text x="1208" y="376" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(18,6)</text>
+<text x="932" y="390" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="954" y="390" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">PREDICTION_CLASS</text>
+<text x="1208" y="390" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(30)</text>
+<text x="932" y="404" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="954" y="404" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">PREDICTION_DETAILS</text>
+<text x="1208" y="404" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(4000)</text>
+<rect x="480" y="460" width="300" height="136" rx="6" fill="#f5f5f5"/>
+<rect x="480" y="460" width="300" height="136" rx="6" fill="#ffffff" stroke="rgba(63,122,82,0.8)" stroke-width="1"/>
+<rect x="480" y="460" width="300" height="40" rx="6" fill="rgba(63,122,82,0.1)"/>
+<line x1="480" y1="500" x2="780" y2="500" stroke="rgba(63,122,82,0.8)" stroke-width="0.8"/>
+<text x="492" y="475" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#3f7a52" font-weight="600" letter-spacing="0.14em">MODELO</text>
+<text x="492" y="492" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#2d3142" font-weight="600">ML_MODEL_ARTIFACT</text>
+<text x="492" y="516" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#→</text>
+<text x="514" y="516" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_MODEL_REGISTRY</text>
+<text x="768" y="516" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(8)</text>
+<text x="492" y="530" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#→</text>
+<text x="514" y="530" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_LIBRARY_ARTIFACT</text>
+<text x="768" y="530" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(4)</text>
+<text x="492" y="544" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="544" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">CONTENT_HASH256</text>
+<text x="768" y="544" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(64)</text>
+<text x="492" y="558" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="558" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">CONTENT_METADATA</text>
+<text x="768" y="558" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">BLOB · JSON</text>
+<text x="492" y="572" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="572" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">CONTENT_TEXT / _JSON</text>
+<text x="768" y="572" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">BLOB</text>
+<text x="492" y="586" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="514" y="586" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">CONTENT_RAW / _COMPRESS</text>
+<text x="768" y="586" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">BLOB</text>
+<rect x="40" y="460" width="300" height="150" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="460" width="300" height="150" rx="6" fill="#ffffff" stroke="rgba(95,100,112,0.8)" stroke-width="1"/>
+<rect x="40" y="460" width="300" height="40" rx="6" fill="rgba(95,100,112,0.1)"/>
+<line x1="40" y1="500" x2="340" y2="500" stroke="rgba(95,100,112,0.8)" stroke-width="0.8"/>
+<text x="52" y="475" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#5f6470" font-weight="600" letter-spacing="0.14em">BIBLIOTECA</text>
+<text x="52" y="492" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#2d3142" font-weight="600">ML_LIBRARY_ARTIFACT</text>
+<text x="52" y="516" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#bf4520" font-weight="600">#</text>
+<text x="74" y="516" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="600">ID_ML_LIBRARY_ARTIFACT</text>
+<text x="328" y="516" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">NUMBER(4)</text>
+<text x="52" y="530" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="530" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ARTIFACT_OBJECT</text>
+<text x="328" y="530" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(60)</text>
+<text x="52" y="544" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="544" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ARTIFACT_DOMAIN</text>
+<text x="328" y="544" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(15)</text>
+<text x="52" y="558" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="558" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ARTIFACT_FORMAT</text>
+<text x="328" y="558" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(15)</text>
+<text x="52" y="572" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="572" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ARTIFACT_TYPE</text>
+<text x="328" y="572" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(15)</text>
+<text x="52" y="586" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="586" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ARTIFACT_STORAGE</text>
+<text x="328" y="586" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">VARCHAR2(15)</text>
+<text x="52" y="600" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#4f5d75" font-weight="600"></text>
+<text x="74" y="600" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8.5" fill="#2d3142" font-weight="400">ARTIFACT_CONTRACT</text>
+<text x="328" y="600" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7.5" fill="#4f5d75" text-anchor="end">BLOB · JSON</text>
+<text x="470" y="82" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="end">1</text>
+<text x="350" y="82" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">N</text>
+<text x="470" y="130" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="end">1</text>
+<text x="350" y="280" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">N</text>
+<text x="636" y="182" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">1</text>
+<text x="636" y="226" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">N</text>
+<text x="790" y="254" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">1</text>
+<text x="910" y="130" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="end">N</text>
+<text x="790" y="310" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">1</text>
+<text x="910" y="310" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="end">N</text>
+<text x="636" y="408" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">1</text>
+<text x="636" y="454" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">N</text>
+<text x="350" y="514" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="start">1</text>
+<text x="470" y="514" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="8" fill="#4f5d75" font-weight="600" text-anchor="end">N</text>
+<text x="920" y="452" font-family="'Instrument Serif', Georgia, serif" font-size="13" fill="#4f5d75" font-style="italic">Também são chaves estrangeiras, sem linha</text>
+<text x="920" y="470" font-family="'Instrument Serif', Georgia, serif" font-size="13" fill="#4f5d75" font-style="italic">no desenho: ID_ML_FEATURE_GENERATION em</text>
+<text x="920" y="488" font-family="'Instrument Serif', Georgia, serif" font-size="13" fill="#4f5d75" font-style="italic">ML_MODEL_TARGET e ML_MODEL_PREDICTION;</text>
+<text x="920" y="506" font-family="'Instrument Serif', Georgia, serif" font-size="13" fill="#4f5d75" font-style="italic">SEQUENCIA_CLIENTE para CLIENTE (externa, RELY).</text>
+<text x="920" y="544" font-family="'Instrument Serif', Georgia, serif" font-size="13" fill="#4f5d75" font-style="italic">ML_LIBRARY_METHOD, o catálogo de métodos,</text>
+<text x="920" y="562" font-family="'Instrument Serif', Georgia, serif" font-size="13" fill="#4f5d75" font-style="italic">não tem chave estrangeira e fica fora do desenho.</text>
+<line x1="40" y1="646" x2="1220" y2="646" stroke="#bfc0c0" stroke-width="0.8"/>
+<text x="40" y="666" font-family="'Geist Mono', ui-monospace, Menlo, Consolas, monospace" font-size="7" fill="#4f5d75" font-weight="500" letter-spacing="0.16em">LEGENDA</text>
+<text x="112" y="666" font-family="'Geist', system-ui, 'Helvetica Neue', Arial, sans-serif" font-size="9" fill="#4f5d75"># chave primária · → chave estrangeira · 1 / N cardinalidade · cabeçalho azul: features · verde: modelo · cinza: biblioteca · laranja: entidade central</text>
+</svg>
+    </div>
+
+  </div>
+</body>
+</html>

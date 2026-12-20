@@ -1,3 +1,9 @@
+# Predictive Factory (em desenvolvimento)
+
+- README com três diagramas em `gpc.predictive.factory/diagramas/`: o processo do pipeline
+  `targets` (SVG animado, do `pipelineBegin` ao `pipelineFinish`), o fluxo dos dados e o
+  modelo ER das tabelas `ML_*`.
+
 # Predictive Factory 1.0.0
 
 ## Reorganização do repositório

@@ -12,6 +12,38 @@ learning tasks `gpc.predictive.*`), e o livro fica em `gpc.predictive.factory/do
 com dois cliques, sem servidor local e sem internet. d3, Observable Plot e Font Awesome ficam em
 `recursos/`; as fórmulas usam MathML, nativo do navegador.
 
+## O pipeline em diagramas
+
+### Processo: do `pipelineBegin` ao `pipelineFinish`
+
+<img src="gpc.predictive.factory/diagramas/processo_pipeline.svg" alt="Processo animado do pipeline targets: um token percorre, em ordem, os 34 nós tar_target das sete fases da BuildPipeline(), do pipelineBegin ao pipelineFinish, e muda de forma e de cor em cada nó. As lineages de treino e de predição aparecem como um cartão empilhado com 22 quadrados, um por lineage do tar_map." width="100%">
+
+Cada parada é um `tar_target`, na ordem em que a `BuildPipeline()` concatena as fases. As
+lineages de treino e de predição são um único cartão empilhado: o `tar_map` cria um nó por
+função `GenerateFeatureLineage_IM_ML_*` (22 hoje), e os 22 quadrados acendem um a um quando o
+token passa. O token muda de forma conforme o que o nó entrega (verificação, registro, filtro,
+tabela, gravação, modelo, relatório) e vai do laranja ao turquesa. Na execução, o `crew` roda
+em paralelo os nós independentes. A versão em página está em
+[`processo_pipeline.html`](gpc.predictive.factory/diagramas/processo_pipeline.html).
+
+### Fluxo dos dados
+
+![Fluxo dos dados: tabelas de origem do Oracle, features In-Memory e TARGET, feature store no DuckDB em memória, modelagem, predição e registro, modelo e relatórios em arquivo, e deploy para o DuckDB nativo e o Oracle](gpc.predictive.factory/diagramas/fluxo_dados.png)
+
+As features são calculadas no Oracle (tabelas In-Memory); a modelagem e a predição rodam no
+DuckDB em memória (`im`). Depois do `tar_make()`, a `RunPipeline()` troca os identificadores
+provisórios pelos definitivos e copia os resultados para o DuckDB nativo (`dk`) e para o
+Oracle. [Abrir em página](gpc.predictive.factory/diagramas/fluxo_dados.html)
+
+### Modelo de dados (ER)
+
+![Modelo entidade-relacionamento das tabelas ML_*, com ML_FEATURE_GENERATION ao centro](gpc.predictive.factory/diagramas/modelo_er.png)
+
+Tabelas `ML_*` de `Sources/oracle_predictive_factory_create_tables_ML.sql`, iguais no Oracle e
+no DuckDB nativo. Uma geração de features (data de referência e janelas) é reaproveitada pelos
+modelos que a usam; cada modelo registrado tem seu target, suas predições e seus artefatos.
+[Abrir em página](gpc.predictive.factory/diagramas/modelo_er.html)
+
 ## Organização do repositório
 
 ```
@@ -19,6 +51,7 @@ com dois cliques, sem servidor local e sem internet. d3, Observable Plot e Font 
 ├── gpc.gerais/                 funções corporativas comuns (Funcoes/)
 ├── gpc.templates/              SQL parametrizado (*.sql.template)
 ├── gpc.predictive.factory/     Predictive Factory (_Setup.R, _targets.R, Funcoes/, Sources/)
+│   ├── diagramas/              diagramas deste README (HTML, PNG e o processo animado em SVG)
 │   └── docs/                   este Technical Guide (livro Quarto)
 ├── gpc.predictive.desercao/    learning task (_Main.R, Funcoes/, Sources/model_card.yaml)
 ├── gpc.predictive.of_inflow/   learning task
