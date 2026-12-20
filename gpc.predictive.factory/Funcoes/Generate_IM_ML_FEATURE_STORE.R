@@ -234,6 +234,15 @@ Generate_IM_ML_FEATURE_STORE <- function(
   # Transforma os textos puros nos ponteiros virtuais de banco de dados
   listaPonteirosDbplyr <- map(nomesTabelas, Db, exibirTabela = FALSE)
   
+  ## Variaveis do bloco PL/SQL do CTAS
+  # Os valores entram na query por DbBindVariables(), o que mantem o SQL
+  # renderizado identico entre meses
+  bindVariables <- tibble(
+    dataFeatures = dataFeatures,
+    summaryWindow = summaryWindow,
+    landmarkWindow = landmarkWindow
+  )
+
   ## Consolidacao e gravacao da feature store
   # Processa left_joins
   reduce(
@@ -249,9 +258,9 @@ Generate_IM_ML_FEATURE_STORE <- function(
     )
   ) |> 
     mutate(
-      DATA_REFERENCIA_FEATURE = as.Date(dataFeatures),
-      JANELA_AGREGACAO = as.integer(summaryWindow),
-      JANELA_HISTORICO =  as.integer(landmarkWindow)
+      DATA_REFERENCIA_FEATURE = !!DbBindVariables("dataFeatures"),
+      JANELA_AGREGACAO = !!DbBindVariables("summaryWindow"),
+      JANELA_HISTORICO = !!DbBindVariables("landmarkWindow")
     ) |> 
     select(
       SEQUENCIA_CLIENTE, 
@@ -265,7 +274,11 @@ Generate_IM_ML_FEATURE_STORE <- function(
       JANELA_AGREGACAO = DbCastToInteger(3L),
       JANELA_HISTORICO = DbCastToInteger(3L)
     ) |> 
-    DbCreateTableMemoryFromQuery(tabelaFeature, nThreadsInsert = 4L)
+    DbCreateTableMemoryFromQuery(
+      nomeTabela = tabelaFeature,
+      bindVariables = bindVariables,
+      nThreadsInsert = 4L
+    )
   
   
 
