@@ -69,7 +69,9 @@ gantt
 
 ### O target: contribuição da learning task
 
-A única função que cada learning task escreve é `Generate_TARGET()`. Ela recebe os
+A função obrigatória de cada learning task é `Generate_TARGET()`. A única outra é
+`Filter_PREDICTION()`, opcional, que tira das predições os clientes que não devem ser
+pontuados, como os que já tiveram um evento que não se repete. `Generate_TARGET()` recebe os
 clientes válidos de treino e as datas `dataTargetStart` e `dataTargetLimit` e grava, no
 Oracle, a tabela `IM_ML_TARGET_<TARGET_MODEL>` com `TARGET` e `EVENT_DATE`. Para o
 cliente $c$ com eventos nos meses $E_c$:

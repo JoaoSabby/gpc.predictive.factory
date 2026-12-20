@@ -14,8 +14,9 @@
 #'     `SourceFuncoesProjeto("gpc.predictive.factory")`;
 #' 1. executa `RunPipeline()` com o target, a data de referência e as janelas.
 #'
-#' A learning task contribui com a função `Generate_TARGET()`, em `Funcoes/`, única
-#' parte do pipeline específica do problema. O target desta execução é
+#' A learning task contribui com `Generate_TARGET()` e `Filter_PREDICTION()`, em `Funcoes/`,
+#' as partes do pipeline específicas do problema: o target e a remoção, das predições, de
+#' quem já consentiu. O target desta execução é
 #' `OF_OUTFLOW`.
 #'
 #' | Parâmetro | Valor | Significado |
