@@ -107,7 +107,7 @@ Generate_TARGET <- function(
 
   ## Data de referencia como literal SQL
   # Data do evento dos negativos
-  literalDataReferencia <- str_c("DATE '", format(as.Date(dataReferencia), "%Y-%m-%d"), "'")
+  literalDataReferencia <- str_c("DATE '", as.character(as.Date(dataReferencia)), "'")
 
   ## Montagem do target
   # Exclui quem consentiu antes da janela: o primeiro consentimento nao se repete
