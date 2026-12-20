@@ -1,7 +1,7 @@
 # Teste das macros VW_ML_*, das funcoes DbQuery_* e DbExtract_*, do Filter_PREDICTION no
 # ultimo dia do mes e da primeira carga concorrente com a auditoria, em um Oracle local.
-# O fuso e America/Sao_Paulo e ORA_SDTZ fica ausente de proposito: as datas ligadas como
-# texto com TO_DATE nao dependem do fuso da sessao.
+# O R e a sessao Oracle ficam em UTC, padrao do projeto; as datas ligadas como texto com
+# TO_DATE nao dependem do fuso.
 # Uso: Rscript tests/test-DbQuery.R (as funcoes ficam no ambiente global, sem test_file).
 # Variaveis: PF_TEST_REPO, PF_TEST_ORACLE_USER, PF_TEST_ORACLE_PASSWORD, PF_TEST_ORACLE_DSN.
 # Requisitos do usuario de teste: cota no tablespace BDQ_001_DUUD, SELECT ANY DICTIONARY,
@@ -21,9 +21,8 @@ pacman::p_load(
   install = FALSE
 )
 
-# Fuso do projeto, sem o fuso da sessao Oracle
-Sys.setenv(TZ = "America/Sao_Paulo")
-Sys.unsetenv("ORA_SDTZ")
+# Fuso do projeto no R e na sessao Oracle
+Sys.setenv(TZ = "UTC", ORA_SDTZ = "UTC")
 
 # Recusa usuario que nao seja de teste, pois as tabelas ML_* sao apagadas
 if(!startsWith(Sys.getenv("PF_TEST_ORACLE_USER"), "PF_TEST")){
@@ -368,8 +367,8 @@ InserirArtefato(22L, "VETIVER_MODEL_CARD", "RAW", conteudoBinario)
 
 #### Testes ####
 # Predicao no ultimo dia do mes: quem consentiu nesse dia sai, quem consentiu depois fica
-test_that("Filter_PREDICTION no ultimo dia do mes, no fuso de Sao Paulo", {
-  expect_equal(Sys.getenv("TZ"), "America/Sao_Paulo")
+test_that("Filter_PREDICTION no ultimo dia do mes, em UTC", {
+  expect_equal(Sys.getenv("TZ"), "UTC")
   walk(
     .x = c("INFLOW", "OUTFLOW"),
     .f = \(evento){

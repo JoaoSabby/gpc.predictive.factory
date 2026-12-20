@@ -12,12 +12,6 @@
 #' @examples
 DbWriteTable <- function(dados, nomeTabela, overwrite = FALSE, append = FALSE, camposIndice){
   
-  # Ajusta variaveis de ambiente para gravacao
-  Sys.setenv(
-    ORA_SDTZ = "Brazil/East",
-    TZ = "Brazil/East"
-  )
-  
   # # Se deve recriar a tabela
   # if(overwrite){
   #   # Remove a tabela
@@ -36,11 +30,6 @@ DbWriteTable <- function(dados, nomeTabela, overwrite = FALSE, append = FALSE, c
       overwrite = overwrite,
       date = TRUE
     )
-  )
-  
-  # Retorna padrao das variaveis de ambiente para gravacao
-  Sys.unsetenv(
-    c("ORA_SDTZ", "TZ")
   )
   
   # Se nao houve erro na gravacao

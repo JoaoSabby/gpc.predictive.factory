@@ -1,6 +1,6 @@
 #' Carregamento Silencioso de Pacotes
 #' 
-#' @description Configura o fuso horario do sistema para evitar o alerta de 
+#' @description Configura o fuso horario do sistema em UTC, para evitar o alerta de
 #' RTC e carrega pacotes silenciosamente usando p_load.
 #' 
 #' @param ... Nomes dos pacotes a serem carregados, separados por virgula.
@@ -11,8 +11,8 @@
 #' Library(targets, dbplyr, future)
 Library <- function(...){
   
-  # Ajusta o fuso horario do sistema para evitar consulta ao SO
-  Sys.setenv(TZ = "America/Sao_Paulo")
+  # Fixa o fuso em UTC, padrao do projeto, e evita consulta ao SO
+  Sys.setenv(TZ = "UTC")
   
   # Carrega o gerenciador de pacotes
   library(pacman, warn.conflicts = FALSE, quietly = FALSE)

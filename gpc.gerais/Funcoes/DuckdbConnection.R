@@ -128,7 +128,7 @@ DuckdbConnection <- function(storagePath = Sys.getenv("DUCKDB_STORAGE_PATH")){
         enable_optimizer = "true"
       )
     ),
-    timezone_out = "America/Sao_Paulo",
+    timezone_out = "UTC",
     map = "data.frame",
     arrow = TRUE
   )
