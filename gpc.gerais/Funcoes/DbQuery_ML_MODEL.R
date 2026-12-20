@@ -24,10 +24,10 @@
 #' |---|---|
 #' | `modelTarget` | `EVENT_DATE`, `RESAMPLE_SPLIT`, `RESAMPLE_WEIGHT`, `TARGET_VALUE`, `TARGET_CLASS` |
 #' | `modelPrediction` | `PREDICTION_VALUE`, `PREDICTION_CLASS`, `PREDICTION_DETAILS` |
-#' | `modelArtifact` | `ID_ML_LIBRARY_ARTIFACT`, `ARTIFACT_OBJECT`, `ARTIFACT_DOMAIN`, `ARTIFACT_FORMAT`, `ARTIFACT_STORAGE`, `CONTENT_HASH256`, `CONTENT_METADATA`, `CONTENT_JSON`, `CONTENT_TEXT_BYTES`, `CONTENT_RAW_BYTES`, `CONTENT_RAW_COMPRESS_BYTES` |
+#' | `modelArtifact` | `ID_ML_LIBRARY_ARTIFACT`, `ARTIFACT_OBJECT`, `ARTIFACT_DOMAIN`, `ARTIFACT_FORMAT`, `CONTENT_HASH256`, `CONTENT_METADATA`, `CONTENT_JSON` |
 #'
 #' `modelTarget` e `modelPrediction` também filtram as linhas pela `ORIGEM`; sem nenhum
-#' dos dois, vêm as duas origens. O artefato abre uma linha por `ARTIFACT_OBJECT`:
+#' dos dois, vêm as duas origens. Só entram os artefatos JSON, uma linha por `ARTIFACT_OBJECT`:
 #' `modelArtifact = TRUE` traz todos, e um vetor de nomes traz só esses objetos (os nomes
 #' vão como bind variables). Com só o bloco de artefatos, cada objeto sai uma vez, sem
 #' o cliente, porque o artefato é do modelo. Sem artefatos, as linhas repetidas por
@@ -150,8 +150,7 @@ DbQuery_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
     modelPrediction = c("PREDICTION_VALUE", "PREDICTION_CLASS", "PREDICTION_DETAILS"),
     modelArtifact = c(
       "ID_ML_LIBRARY_ARTIFACT", "ARTIFACT_OBJECT", "ARTIFACT_DOMAIN", "ARTIFACT_FORMAT",
-      "ARTIFACT_STORAGE", "CONTENT_HASH256", "CONTENT_METADATA", "CONTENT_JSON",
-      "CONTENT_TEXT_BYTES", "CONTENT_RAW_BYTES", "CONTENT_RAW_COMPRESS_BYTES"
+      "CONTENT_HASH256", "CONTENT_METADATA", "CONTENT_JSON"
     )
   )
 
@@ -202,7 +201,7 @@ DbQuery_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
     nomesObjetos <- paste0("artifactObject", seq_along(modelArtifact))
     valores[nomesObjetos] <- as.list(modelArtifact)
     marcadores <- paste0(":", 8L + seq_along(modelArtifact), collapse = ", ")
-    filtroArtefato <- glue::glue(" AND b.ARTIFACT_OBJECT IN ({marcadores})")
+    filtroArtefato <- glue::glue(" AND a.ARTIFACT_OBJECT IN ({marcadores})")
   }
 
   ## Consulta

@@ -25,9 +25,8 @@
 #' O cliente entra por `LEFT JOIN`: sem target nem predição dele, o registro e os
 #' artefatos do modelo vêm com as colunas do cliente nulas. Target e predição são lidos
 #' por `UNION ALL`, para o filtro por cliente usar a chave
-#' primária de cada tabela. Só o conteúdo JSON (`ARTIFACT_STORAGE = 'JSON'`) é convertido
-#' em texto (`CONTENT_JSON`, `CLOB`); os de texto e binários vêm só com o hash, os
-#' metadados e o tamanho em bytes.
+#' primária de cada tabela. Só entram os artefatos JSON (`ARTIFACT_STORAGE = 'JSON'`),
+#' com o conteúdo em texto (`CONTENT_JSON`, `CLOB`); os de texto e binários ficam de fora.
 #'
 #' @md
 #'
@@ -86,21 +85,24 @@ SELECT {{tag_distinct}}{{tag_columns}}
            c.SEQUENCIA_CLIENTE, c.EVENT_DATE, c.RESAMPLE_SPLIT, c.RESAMPLE_WEIGHT,
            c.TARGET_VALUE, c.TARGET_CLASS, c.PREDICTION_VALUE, c.PREDICTION_CLASS,
            c.PREDICTION_DETAILS,
-           a.ID_ML_LIBRARY_ARTIFACT, b.ARTIFACT_OBJECT, b.ARTIFACT_DOMAIN, b.ARTIFACT_FORMAT,
-           b.ARTIFACT_STORAGE, a.CONTENT_HASH256,
+           a.ID_ML_LIBRARY_ARTIFACT, a.ARTIFACT_OBJECT, a.ARTIFACT_DOMAIN, a.ARTIFACT_FORMAT,
+           a.CONTENT_HASH256,
            JSON_SERIALIZE(a.CONTENT_METADATA RETURNING CLOB) AS CONTENT_METADATA,
            JSON_SERIALIZE(a.CONTENT_JSON RETURNING CLOB) AS CONTENT_JSON,
-           DBMS_LOB.GETLENGTH(a.CONTENT_TEXT) AS CONTENT_TEXT_BYTES,
-           DBMS_LOB.GETLENGTH(a.CONTENT_RAW) AS CONTENT_RAW_BYTES,
-           DBMS_LOB.GETLENGTH(a.CONTENT_RAW_COMPRESS) AS CONTENT_RAW_COMPRESS_BYTES,
-           ROW_NUMBER() OVER (PARTITION BY b.ARTIFACT_OBJECT ORDER BY c.ORIGEM) AS NR
+           ROW_NUMBER() OVER (PARTITION BY a.ARTIFACT_OBJECT ORDER BY c.ORIGEM) AS NR
       FROM r
       LEFT JOIN c
         ON c.ID_ML_MODEL_REGISTRY = r.ID_ML_MODEL_REGISTRY
-      LEFT JOIN ML_MODEL_ARTIFACT a
+      LEFT JOIN (
+        SELECT a.ID_ML_MODEL_REGISTRY, a.ID_ML_LIBRARY_ARTIFACT, b.ARTIFACT_OBJECT,
+               b.ARTIFACT_DOMAIN, b.ARTIFACT_FORMAT, a.CONTENT_HASH256, a.CONTENT_METADATA,
+               a.CONTENT_JSON
+          FROM ML_MODEL_ARTIFACT a
+          JOIN ML_LIBRARY_ARTIFACT b
+            ON b.ID_ML_LIBRARY_ARTIFACT = a.ID_ML_LIBRARY_ARTIFACT
+         WHERE b.ARTIFACT_STORAGE = 'JSON'
+      ) a
         ON a.ID_ML_MODEL_REGISTRY = r.ID_ML_MODEL_REGISTRY
-      LEFT JOIN ML_LIBRARY_ARTIFACT b
-        ON b.ID_ML_LIBRARY_ARTIFACT = a.ID_ML_LIBRARY_ARTIFACT
      WHERE 1 = 1{{tag_artifact_filter}}
   )
 {{tag_row_filter}}
