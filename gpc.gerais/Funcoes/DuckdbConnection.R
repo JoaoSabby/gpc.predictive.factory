@@ -147,8 +147,6 @@ DuckdbConnection <- function(storagePath = Sys.getenv("DUCKDB_STORAGE_PATH")){
   # Configuracoes do duckdb
   DBI::dbExecute(duckdbConnection, glue::glue_sql("SET PRESERVE_INSERTION_ORDER = FALSE;", .con = duckdbConnection))
   DBI::dbExecute(duckdbConnection, glue::glue_sql("SET ENABLE_OBJECT_CACHE = TRUE;", .con = duckdbConnection))
-  DBI::dbExecute(duckdbConnection, glue::glue_sql("SET PRESERVE_INSERTION_ORDER = FALSE;", .con = duckdbConnection))
-  DBI::dbExecute(duckdbConnection, glue::glue_sql("SET ENABLE_OBJECT_CACHE = TRUE;", .con = duckdbConnection))
   DBI::dbExecute(duckdbConnection, glue::glue_sql("SET EXTENSION_DIRECTORY = '/opt/hpc/devtools/duckdb/extensions';", .con = duckdbConnection))
   DBI::dbExecute(duckdbConnection, glue::glue_sql("SET CUSTOM_EXTENSION_REPOSITORY = 'https://raw.githubusercontent.com/JoaoSabby/duckdb_extensions/main';", .con = duckdbConnection))
   
@@ -179,15 +177,12 @@ DuckdbConnection <- function(storagePath = Sys.getenv("DUCKDB_STORAGE_PATH")){
       "markdown",
       "json_schema",
       "json",
-      "finetype",
       "decimal_arithmetic",
       "compression_fs",
       "fts",
       "yaml",
       "infera",
-      "nanoarrow",
-      "pdf",
-      "compression_fs"
+      "pdf"
     ),
     .f = function(extension, duckdbConnection){
       DBI::dbExecute(duckdbConnection, glue::glue("LOAD {extension}"))
