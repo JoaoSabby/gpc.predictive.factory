@@ -68,7 +68,10 @@
 #'   tabelas com `BLOB`, pelo `ROracle`;
 #' - recria a view `VW_ML_FEATURE_LINEAGE`
 #'   (`oracle_create_view_VW_ML_FEATURE_LINEAGE.sql.template`), que abre em colunas o
-#'   JSON de `ML_FEATURE_LINEAGE`.
+#'   JSON de `ML_FEATURE_LINEAGE`;
+#' - recria as macros de tabela `VW_ML_FEATURE` e `VW_ML_MODEL`
+#'   (`oracle_create_function_VW_ML_*.sql.template`), que abrem por cliente a geração,
+#'   a store e a lineage, e o registro, o target, a predição e os artefatos do modelo.
 #'
 #' @param origem Catálogo de origem das linhas: `"im"` (padrão) ou `"dk"`.
 #' @param modelRegistry Inteiro com o identificador definitivo do modelo, que restringe
@@ -247,6 +250,16 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
   DbExecuteTemplate(
     fileTemplate = "oracle_create_view_VW_ML_FEATURE_LINEAGE.sql",
     tagsTemplate = list(tag_view_name = "VW_ML_FEATURE_LINEAGE")
+  )
+
+  ## Macros de conferencia
+  # Recria as macros de tabela VW_ML_FEATURE e VW_ML_MODEL, abertas por cliente
+  purrr::walk(
+    .x = c("VW_ML_FEATURE", "VW_ML_MODEL"),
+    .f = \(nomeFuncao) DbExecuteTemplate(
+      fileTemplate = glue::glue("oracle_create_function_{nomeFuncao}.sql"),
+      tagsTemplate = list(tag_function_name = nomeFuncao)
+    )
   )
 
   ## Retorno
