@@ -8,14 +8,22 @@
 #' @description
 #' `r lifecycle::badge("experimental")`
 #'
-#' Atalho de `DbExtract_ML_MODEL_ARTIFACT()` para o artefato `EVALUATE_MODEL_PERFORMANCE_BINARY`
-#' (métricas de desempenho do modelo, armazenamento `JSON`). Os filtros vão como bind variables.
+#' Atalho de `DbExtract_ML_MODEL_ARTIFACT()` para o artefato
+#' `EVALUATE_MODEL_PERFORMANCE_BINARY` (métricas de desempenho do modelo, armazenamento
+#' `JSON`). Os filtros vão como bind variables.
 #'
 #' @section Funções Chamadas:
 #' ```{mermaid}
 #' flowchart LR
-#'   DbExtract_ML_MODEL_ARTIFACT_EVALUATE_MODEL_PERFORMANCE_BINARY --> DbExtract_ML_MODEL_ARTIFACT
+#'   A["DbExtract_ML_MODEL_ARTIFACT_EVALUATE_MODEL_PERFORMANCE_BINARY"]
+#'   A --> DbExtract_ML_MODEL_ARTIFACT
 #' ```
+#'
+#' @section Estrutura da Função:
+#' `r flow_embed(flow_view(
+#'   DbExtract_ML_MODEL_ARTIFACT_EVALUATE_MODEL_PERFORMANCE_BINARY,
+#'   code = FALSE),
+#'   "DbExtract_ML_MODEL_ARTIFACT_EVALUATE_MODEL_PERFORMANCE_BINARY_fluxo")`
 #'
 #' @param targetModel Vetor de caracteres de comprimento 1 com o target do modelo.
 #' @param predictionHorizon Inteiro de comprimento 1 com o horizonte de predição.
@@ -24,6 +32,9 @@
 #' @param summaryWindow Inteiro de comprimento 1 com a janela de agregação da geração.
 #'
 #' @returns `character` de comprimento 1 com o JSON, em UTF-8, ou `NULL` sem artefato.
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{

@@ -46,6 +46,9 @@
 #'
 #' @returns `character` (texto e JSON), `raw` (binários) ou `NULL` sem artefato.
 #'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+#'
 #' @examples
 #' \dontrun{
 #' modeloJson <- DbExtract_ML_MODEL_ARTIFACT(
@@ -59,6 +62,10 @@
 #' }
 #'
 #' @seealso \code{\link{DbQuery_ML_MODEL}}
+#'
+#' @references
+#' Oracle. Database SecureFiles and Large Objects Developer's Guide 19c.
+#' \url{https://docs.oracle.com/en/database/oracle/oracle-database/19/adlob/}
 #'
 #' @importFrom DBI dbGetQuery
 #'

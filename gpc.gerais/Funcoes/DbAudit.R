@@ -12,13 +12,13 @@
 #' um item de `steps` do contrato `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @details
-#' A função executa, em sequência, oito scripts de auditoria da pasta
-#' `gpc.templates`. Os quatro primeiros localizam o cursor do `INSERT` da carga em
-#' `V$SQL` pela tag `tagId`, inserida no comentário `PF_LINEAGE`; os quatro últimos descrevem a
-#' tabela criada, pelo nome `nomeTabela`. Os quatro nós do cursor são coletados dentro do
-#' bloco PL/SQL da carga, logo após o `INSERT`, e lidos aqui da tabela temporária
-#' `PF_AUDIT_SNAPSHOT`, pois o cursor pode sair da `V$SQL` por falta de memória no shared
-#' pool antes desta leitura:
+#' A função executa, em sequência, oito scripts de auditoria da pasta `gpc.templates`. Os
+#' quatro primeiros localizam o cursor do `INSERT` da carga em `V$SQL` pela tag `tagId`,
+#' inserida no comentário `PF_LINEAGE`; os quatro últimos descrevem a tabela criada, pelo
+#' nome `nomeTabela`. Os quatro nós do cursor são coletados dentro do bloco PL/SQL da
+#' carga, logo após o `INSERT`, e lidos aqui da tabela temporária `PF_AUDIT_SNAPSHOT`,
+#' pois o cursor pode sair da `V$SQL` por falta de memória no shared pool antes desta
+#' leitura:
 #'
 #' | Nó | Script | Fonte no Oracle |
 #' |---|---|---|

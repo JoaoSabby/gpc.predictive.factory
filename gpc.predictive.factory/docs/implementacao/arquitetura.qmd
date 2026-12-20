@@ -364,6 +364,46 @@ na ordem das dependências, com o cabeçalho de documentação de cada tabela:
 - **Padrões do cliente:** todas as cláusulas declaradas, inclusive as de valor padrão
   (`STORAGE`, `INITRANS`, `SEGMENT CREATION`, `LOGGING`).
 
+### Consultas de conferência {#sec-consultas-conferencia}
+
+As features, a lineage e o modelo de uma geração podem ser conferidos direto no Oracle,
+sem o store do `targets`. Os filtros vão sempre como bind variables, então consultas de
+clientes ou de gerações diferentes reusam o mesmo cursor; a data vai como texto
+`AAAA-MM-DD`, convertida por `TO_DATE` no SQL, para não depender do fuso da sessão.
+
+- **Macro de tabela `VW_ML_FEATURE_LINEAGE`:** [macro SQL]{.gl key="SQL macro"} criada por
+  `DeployOracle()` (template `oracle_create_function_VW_ML_FEATURE_LINEAGE.sql.template`)
+  que abre em colunas o contrato e todo o JSON de `LINEAGE_CONTENT`: uma linha por etapa
+  da lineage, repetida para cada item das listas da auditoria (plano, operações,
+  ambiente do otimizador, colunas e segmentos), indicada em `NODE_NAME`. Recebe a geração
+  (`DATA_REFERENCIA`, `LANDMARK_WINDOW`, `SUMMARY_WINDOW`) e, opcionalmente, o nome da
+  lineage, e é usada como tabela:
+  `SELECT * FROM VW_ML_FEATURE_LINEAGE(DATE '2026-08-01', 12, 3, NULL)`. É uma visão
+  pesada, feita para conferência e para expor tudo o que a lineage registra.
+- **Macro de tabela `VW_ML_MODEL_PREDICTION`:** também criada por `DeployOracle()`,
+  devolve as predições de um modelo (target e horizonte) em um mês, com o JSON de
+  `PREDICTION_DETAILS` aberto em colunas: `TARGET_LEVEL`, a faixa de risco
+  `TARGET_INDICATOR_RYG` (`Verde`, `Amarelo` ou `Vermelho`) e `TARGET_MEDIAN_SIM`
+  (@sec-avaliacao-predicao). O cliente é opcional.
+- **Funções R em `gpc.gerais`:** fazem as junções por template, com os filtros como
+  argumentos e blocos de informação lógicos, todos `FALSE` por padrão (@tbl-consultas).
+- **Extração de artefatos:** `DbExtract_ML_MODEL_ARTIFACT()` devolve o conteúdo de um
+  artefato do modelo conforme o `ARTIFACT_STORAGE` da biblioteca: texto (`character`,
+  UTF-8) para `TEXT` e `JSON`, e `raw` para `RAW` e `RAW_COMPRESS`, que o R pode gravar ou
+  desserializar sem perda (a compressão do SecureFile é transparente na leitura). Há um
+  atalho por objeto, `DbExtract_ML_MODEL_ARTIFACT_<ARTIFACT_OBJECT>()`, para os 13
+  artefatos gravados em `ML_MODEL_ARTIFACT`.
+
+: Funções de conferência no Oracle {#tbl-consultas tbl-colwidths="[30,30,40]"}
+
+| Função | Filtros | Blocos de informação |
+|:---|:---|:---|
+| `DbQuery_VW_ML_FEATURE_LINEAGE()` | geração e, opcional, `lineageName` | lê a macro `VW_ML_FEATURE_LINEAGE` |
+| `DbQuery_ML_FEATURE()` | geração e `sequenciaCliente` | `featureStore` (valor da feature) e `featureLineage` (etapa e SQL que geraram a feature); uma linha por feature |
+| `DbQuery_ML_MODEL_PREDICTION()` | `targetModel`, `predictionHorizon`, mês da predição e, opcional, `sequenciaCliente` | lê a macro `VW_ML_MODEL_PREDICTION`; `featureStore` junta as features da store que o modelo usa (artefato `SELECT_FEATURES_FILTER`), uma linha por cliente |
+| `DbQuery_ML_MODEL()` | `targetModel`, `predictionHorizon`, geração e `sequenciaCliente` | `modelTarget`, `modelPrediction` e `modelArtifact` (`TRUE` ou nomes de `ARTIFACT_OBJECT`); só artefatos JSON, uma linha por objeto |
+| `DbExtract_ML_MODEL_ARTIFACT()` | `artifactObject`, `targetModel`, `predictionHorizon` e geração | conteúdo do artefato, em `character` ou `raw` |
+
 ### Projeto físico no Oracle Database {#sec-projeto-fisico-oracle}
 
 As tabelas corporativas lidas pelas lineages, acessadas por `Db("<TABELA>")`, e as

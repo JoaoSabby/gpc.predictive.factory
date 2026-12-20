@@ -54,6 +54,9 @@
 #' @returns Tibble com uma linha por feature (e lineage, quando a feature aparece em
 #'   mais de uma), ordenado pelo nome da feature.
 #'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+#'
 #' @examples
 #' \dontrun{
 #' features <- DbQuery_ML_FEATURE(

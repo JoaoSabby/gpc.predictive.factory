@@ -68,7 +68,10 @@
 #'   tabelas com `BLOB`, pelo `ROracle`;
 #' - recria a macro de tabela `VW_ML_FEATURE_LINEAGE`
 #'   (`oracle_create_function_VW_ML_FEATURE_LINEAGE.sql.template`), que abre em colunas o
-#'   JSON de `ML_FEATURE_LINEAGE` de uma geração, com os filtros como bind variables.
+#'   JSON de `ML_FEATURE_LINEAGE` de uma geração, com os filtros como bind variables;
+#' - recria a macro de tabela `VW_ML_MODEL_PREDICTION`
+#'   (`oracle_create_function_VW_ML_MODEL_PREDICTION.sql.template`), que devolve as
+#'   predições de um modelo e de um mês com a faixa de risco (RYG) em colunas.
 #'
 #' @param origem Catálogo de origem das linhas: `"im"` (padrão) ou `"dk"`.
 #' @param modelRegistry Inteiro com o identificador definitivo do modelo, que restringe
@@ -247,6 +250,13 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
   DbExecuteTemplate(
     fileTemplate = "oracle_create_function_VW_ML_FEATURE_LINEAGE.sql",
     tagsTemplate = list(tag_function_name = "VW_ML_FEATURE_LINEAGE")
+  )
+
+  ## Macro das predicoes
+  # Recria a macro de tabela VW_ML_MODEL_PREDICTION, com os detalhes da predicao em colunas
+  DbExecuteTemplate(
+    fileTemplate = "oracle_create_function_VW_ML_MODEL_PREDICTION.sql",
+    tagsTemplate = list(tag_function_name = "VW_ML_MODEL_PREDICTION")
   )
 
   ## Retorno

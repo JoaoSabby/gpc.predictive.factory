@@ -38,6 +38,9 @@
 #'
 #' @returns Tibble com uma linha por etapa e item de lista das lineages.
 #'
+#' @author
+#' {{< include /docs/authors.qmd >}}
+#'
 #' @examples
 #' \dontrun{
 #' lineage <- DbQuery_VW_ML_FEATURE_LINEAGE(

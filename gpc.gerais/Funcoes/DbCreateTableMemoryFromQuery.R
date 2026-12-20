@@ -35,12 +35,12 @@
 #'
 #' 1. Renderiza o SQL da query `dbplyr` sem executá-lo.
 #' 1. Se a query termina em \code{\link{DbHints}}, remove o bloco externo e transfere
-#'     os hints para o bloco de hints do `SELECT` da carga; um `PARALLEL` (ou `NO_PARALLEL`) informado
-#'     substitui o grau `nThreadsInsert`.
+#'     os hints para o bloco de hints do `SELECT` da carga; um `PARALLEL` (ou
+#'     `NO_PARALLEL`) informado substitui o grau `nThreadsInsert`.
 #' 1. Monta as declarações tipadas das variáveis do bloco PL/SQL
 #'     (`DbDeclareBindVariable()`), a cláusula `USING` com uma variável por
-#'     ocorrência de placeholder, na ordem do texto, e a query da estrutura da tabela, com os
-#'     literais no lugar dos placeholders (`DbRenderBindVariables()`).
+#'     ocorrência de placeholder, na ordem do texto, e a query da estrutura da tabela,
+#'     com os literais no lugar dos placeholders (`DbRenderBindVariables()`).
 #' 1. Executa o template `oracle_create_table_inmemory_from_query.sql` por
 #'     `DbExecuteTemplate()`. Se a tabela já existe com a mesma estrutura (colunas,
 #'     tipos, tamanhos e particionamento), ela é esvaziada por `TRUNCATE`; se não existe

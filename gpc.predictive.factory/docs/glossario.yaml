@@ -322,9 +322,15 @@
   @sec-fluxo-dados.
 
 "bind variable": >-
-  Variável declarada no bloco PL/SQL do CTAS e referenciada no texto SQL, em vez de um
-  valor literal escrito pelo R. Mantém constante o SQL renderizado (e o seu SHA-256) entre
-  meses; o valor de cada mês fica apenas na declaração. Ver @sec-lineages.
+  Marcador (`:nome`) no texto SQL, associado a um valor na execução, em vez de um literal
+  escrito pelo R. Nas lineages, o `INSERT` da carga recebe os valores pelo `USING` do
+  `EXECUTE IMMEDIATE`, e o texto enviado ao Oracle é o mesmo em todos os meses. Ver
+  @sec-lineages.
+
+"SQL macro": >-
+  Função PL/SQL com a cláusula `SQL_MACRO` que devolve o texto de uma consulta; usada no
+  `FROM`, funciona como uma view com parâmetros, que o Oracle passa como bind variables.
+  Exige Oracle 19.7 ou superior. Ver @sec-consultas-conferencia [@oracleplsql19].
 
 "CTAS": >-
   `CREATE TABLE AS SELECT`: comando que cria uma tabela a partir do resultado de uma

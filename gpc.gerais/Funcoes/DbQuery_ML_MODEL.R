@@ -27,11 +27,11 @@
 #' | `modelArtifact` | `ID_ML_LIBRARY_ARTIFACT`, `ARTIFACT_OBJECT`, `ARTIFACT_DOMAIN`, `ARTIFACT_FORMAT`, `CONTENT_HASH256`, `CONTENT_METADATA`, `CONTENT_JSON` |
 #'
 #' `modelTarget` e `modelPrediction` também filtram as linhas pela `ORIGEM`; sem nenhum
-#' dos dois, vêm as duas origens. Só entram os artefatos JSON, uma linha por `ARTIFACT_OBJECT`:
-#' `modelArtifact = TRUE` traz todos, e um vetor de nomes traz só esses objetos (os nomes
-#' vão como bind variables). Com só o bloco de artefatos, cada objeto sai uma vez, sem
-#' o cliente, porque o artefato é do modelo. Sem artefatos, as linhas repetidas por
-#' artefato são removidas com `DISTINCT`.
+#' dos dois, vêm as duas origens. Só entram os artefatos JSON, uma linha por
+#' `ARTIFACT_OBJECT`: `modelArtifact = TRUE` traz todos, e um vetor de nomes traz só esses
+#' objetos (os nomes vão como bind variables). Com só o bloco de artefatos, cada objeto
+#' sai uma vez, sem o cliente, porque o artefato é do modelo. Sem artefatos, as linhas
+#' repetidas por artefato são removidas com `DISTINCT`.
 #'
 #' `dataReferencia` é a data da geração de features do treino. A data vai como texto
 #' `AAAA-MM-DD` e é convertida no SQL por `TO_DATE`, ainda como bind variable, para não
@@ -62,6 +62,9 @@
 #'   caracteres com os `ARTIFACT_OBJECT` desejados.
 #'
 #' @returns Tibble com uma linha por registro do cliente (e por artefato, quando pedido).
+#'
+#' @author
+#' {{< include /docs/authors.qmd >}}
 #'
 #' @examples
 #' \dontrun{
