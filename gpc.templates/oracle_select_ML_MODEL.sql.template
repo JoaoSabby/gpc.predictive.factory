@@ -25,8 +25,10 @@
 #' O cliente entra por `LEFT JOIN`: sem target nem predição dele, o registro e os
 #' artefatos do modelo vêm com as colunas do cliente nulas. Target e predição são lidos
 #' por `UNION ALL`, para o filtro por cliente usar a chave
-#' primária de cada tabela. Os artefatos de texto e JSON vêm em `CLOB`; os binários,
-#' só com o hash, os metadados e o tamanho em bytes.
+#' primária de cada tabela. O conteúdo é convertido conforme o `ARTIFACT_STORAGE` da
+#' `ML_LIBRARY_ARTIFACT`: `TEXT` (BLOB em UTF-8) e `JSON` vêm em texto na coluna `CONTENT`
+#' (`CLOB`); os binários (`RAW`, `RAW_COMPRESS`) vêm só com o hash, os metadados e o
+#' tamanho em bytes.
 #'
 #' @md
 #'
@@ -88,8 +90,10 @@ SELECT {{tag_distinct}}{{tag_columns}}
            a.ID_ML_LIBRARY_ARTIFACT, b.ARTIFACT_OBJECT, b.ARTIFACT_DOMAIN, b.ARTIFACT_FORMAT,
            b.ARTIFACT_STORAGE, a.CONTENT_HASH256,
            JSON_SERIALIZE(a.CONTENT_METADATA RETURNING CLOB) AS CONTENT_METADATA,
-           TO_CLOB(a.CONTENT_TEXT, NLS_CHARSET_ID('AL32UTF8')) AS CONTENT_TEXT,
-           JSON_SERIALIZE(a.CONTENT_JSON RETURNING CLOB) AS CONTENT_JSON,
+           CASE b.ARTIFACT_STORAGE
+             WHEN 'TEXT' THEN TO_CLOB(a.CONTENT_TEXT, NLS_CHARSET_ID('AL32UTF8'))
+             WHEN 'JSON' THEN JSON_SERIALIZE(a.CONTENT_JSON RETURNING CLOB)
+           END AS CONTENT,
            DBMS_LOB.GETLENGTH(a.CONTENT_RAW) AS CONTENT_RAW_BYTES,
            DBMS_LOB.GETLENGTH(a.CONTENT_RAW_COMPRESS) AS CONTENT_RAW_COMPRESS_BYTES,
            ROW_NUMBER() OVER (PARTITION BY b.ARTIFACT_OBJECT ORDER BY c.ORIGEM) AS NR
