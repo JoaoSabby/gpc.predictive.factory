@@ -20,7 +20,10 @@
 #' @details
 #' 1. atualiza o histórico do primeiro consentimento de saída até `dataReferencia`, por
 #'     meio de `Update_OF_HIST_PRIMEIRO_CONSENT_OUTFLOW()`;
-#' 1. une os clientes válidos de treino aos clientes com `PRIMEIRO_CONSENT_OUTFLOW` entre
+#' 1. exclui os clientes válidos de treino com `PRIMEIRO_CONSENT_OUTFLOW` anterior a
+#'     `dataTargetStart`: o primeiro consentimento não se repete, e esses clientes não
+#'     podem mais ser positivos;
+#' 1. une os clientes válidos restantes aos clientes com `PRIMEIRO_CONSENT_OUTFLOW` entre
 #'     `dataTargetStart` e `dataTargetLimit`;
 #' 1. atribui `TARGET = 1` a esses clientes e `0` aos demais;
 #' 1. registra em `EVENT_DATE` o primeiro mês do evento na janela, para os positivos, e a
@@ -30,6 +33,9 @@
 #'     data em texto pelo `NLS_DATE_FORMAT` da sessão antes de interpretá-la;
 #' 1. grava `SEQUENCIA_CLIENTE`, `DATA_REFERENCIA_TARGET`, `HORIZONTE_PREDITIVO`, `TARGET`
 #'     e `EVENT_DATE` com `DbCreateTableMemoryFromQuery()`.
+#'
+#' `dataReferencia`, `dataTargetStart` e `dataTargetLimit` entram na query como variáveis do
+#' bloco PL/SQL do CTAS, por `DbBindVariables()`, e não como literais montados no R.
 #'
 #' É chamada pelo node `table_TARGET` de `BuildPipelineHistoricalData()`,
 #' na Predictive Factory. Cada learning task define a sua `Generate_TARGET()`; é a única
@@ -102,35 +108,48 @@ Generate_TARGET <- function(
   # Primeiro consentimento de open finance outflow dos clientes
   Update_OF_HIST_PRIMEIRO_CONSENT_OUTFLOW(dataReferencia)
 
-  ## Data de referencia como literal SQL
-  # Data do evento dos negativos
-  literalDataReferencia <- str_c("DATE '", format(as.Date(dataReferencia), "%Y-%m-%d"), "'")
+  ## Variaveis do bloco PL/SQL do CTAS
+  # As datas entram na query por DbBindVariables(), o que mantem o SQL
+  # renderizado identico entre meses
+  bindVariables <- tibble(
+    dataReferencia = dataReferencia,
+    dataTargetStart = dataTargetStart,
+    dataTargetLimit = dataTargetLimit
+  )
 
   ## Montagem do target
-  # Primeiro mes do evento na janela do target para os positivos
+  # Exclui quem consentiu antes da janela: o primeiro consentimento nao se repete
   Db(tabelaClientesValidosTreino) |>
+    anti_join(
+      Db("OF_HIST_PRIMEIRO_CONSENT_OUTFLOW") |>
+        filter(
+          (PRIMEIRO_CONSENT_OUTFLOW < !!DbBindVariables("dataTargetStart"))
+        ),
+      by = "SEQUENCIA_CLIENTE"
+    ) |>
+    # Primeiro mes do evento na janela do target para os positivos
     left_join(
       Db("OF_HIST_PRIMEIRO_CONSENT_OUTFLOW") |>
         filter(
-          (PRIMEIRO_CONSENT_OUTFLOW >= dataTargetStart),
-          (PRIMEIRO_CONSENT_OUTFLOW <= dataTargetLimit)
+          (PRIMEIRO_CONSENT_OUTFLOW >= !!DbBindVariables("dataTargetStart")),
+          (PRIMEIRO_CONSENT_OUTFLOW <= !!DbBindVariables("dataTargetLimit"))
         ) |>
-        group_by(SEQUENCIA_CLIENTE) |>
-        summarise(
-          EVENT_DATE = min(PRIMEIRO_CONSENT_OUTFLOW, na.rm = TRUE),
-          .groups = "drop"
-        ) |>
-        mutate(
+        # O historico ja tem uma linha por cliente
+        transmute(
+          SEQUENCIA_CLIENTE,
+          EVENT_DATE = PRIMEIRO_CONSENT_OUTFLOW,
           TARGET = 1L
         ),
       by = "SEQUENCIA_CLIENTE"
     ) |>
     transmute(
       SEQUENCIA_CLIENTE,
-      DATA_REFERENCIA_TARGET = dataReferencia,
+      DATA_REFERENCIA_TARGET = !!DbBindVariables("dataReferencia"),
       HORIZONTE_PREDITIVO = predictionHorizon,
       TARGET = coalesce(TARGET, 0L),
-      EVENT_DATE = !!sql(str_c("TRUNC(COALESCE(EVENT_DATE, ", literalDataReferencia, "), 'MM')"))
+      EVENT_DATE = !!sql(
+        str_c("TRUNC(COALESCE(EVENT_DATE, ", DbBindVariables("dataReferencia"), "), 'MM')")
+      )
     ) |>
     DbCast(
       SEQUENCIA_CLIENTE = DbCastTo_SEQUENCIA_CLIENTE(),
@@ -138,7 +157,10 @@ Generate_TARGET <- function(
       HORIZONTE_PREDITIVO = DbCastToInteger(2L),
       TARGET = DbCastToLogical()
     ) |>
-    DbCreateTableMemoryFromQuery(nomeTabela)
+    DbCreateTableMemoryFromQuery(
+      nomeTabela = nomeTabela,
+      bindVariables = bindVariables
+    )
 
   ## Retorno
   # Retorna o nome da tabela

@@ -16,9 +16,9 @@
 #'
 #' A learning task contribui com a função `Generate_TARGET()`, em `Funcoes/`, única
 #' parte do pipeline específica do problema. O target desta execução é
-#' `OF_INFLOW_AUTHORISED` (consentimentos autorizados). A variação do nome do target dentro
-#' da mesma learning task é intencional: permite modelos para recortes do evento, como
-#' `OF_INFLOW_AUTHORISED` e `OF_INFLOW_ALL`.
+#' `OF_INFLOW_AUTHORISED` (consentimentos autorizados). O evento é definido em
+#' `Update_OF_HIST_PRIMEIRO_CONSENT_INFLOW()`, e não pelo nome do target: outro nome
+#' treina o mesmo target.
 #'
 #' | Parâmetro | Valor | Significado |
 #' |---|---|---|

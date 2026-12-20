@@ -75,14 +75,13 @@
 #'
 #' @section Efeitos Colaterais:
 #' - cria, quando não existem, a pasta
-#'   `{parSys$DirDados}gpc.predictive.factory/Dados/{idModel}` e as subpastas `eda`,
-#'   `ema`, `_targets`, `vetiver_board`, `reports`, `artifacts`, `logs`, `logs/telemetry`,
-#'   `logs/traces` e `logs/registry`;
+#'   `{parSys$DirDados}gpc.predictive.factory/Dados/{idModel}` e as subpastas
+#'   `vetiver_board`, `reports`, `artifacts`, `logs`, `logs/telemetry`, `logs/traces` e
+#'   `logs/registry`;
 #' - grava `_PredictiveModelRunConfig.yaml` na pasta do modelo, sobrescrevendo arquivo
 #'   existente;
 #' - define a variável de ambiente `GPC_PREDICTIVE_FACTORY_RUN_CONFIG` com `idModel`, lida
 #'   depois por `LoadPredictiveModelRunConfig()`;
-#' - cria o lock de execução por meio de `CreateRunLock()`;
 #' - depende do objeto global `parSys`, carregado em `_Setup.R`.
 #'
 #' @param targetModel Vetor de caracteres de comprimento 1 com o nome do alvo de predição,
@@ -96,8 +95,7 @@
 #' @returns Lista com os elementos `idModel`, `descricao`, `orquestrador`,
 #'   `projeto_preditivo`, `configs` (parâmetros da execução),
 #'   `datas` (datas em texto `"AAAA-MM-DD"`, conforme a tabela de detalhes) e `paths`
-#'   (caminhos das pastas e dos arquivos de configuração `_targets.R`, `.Renviron`,
-#'   `.Rprofile` e `Makevars`).
+#'   (caminhos das pastas e do script `_targets.R`).
 #'
 #' @family Orquestração do Pipeline
 #'
@@ -159,20 +157,6 @@ ConfigurePredictiveModelRun <- function(
   modelPath <- file.path(glue::glue("{parSys$DirDados}gpc.predictive.factory/Dados/{idModel}"))
   dir.create(modelPath, recursive = TRUE, showWarnings = FALSE)
   
-  # Caminhos das pastas com resultados - EDA
-  # Exploratory Data Analysis
-  edaPath <- file.path(modelPath, "eda") 
-  dir.create(edaPath, recursive = TRUE, showWarnings = FALSE)
-  
-  # Caminhos das pastas com resultados - EMA
-  # Exploratory Model Analysis
-  emaPath <- file.path(modelPath, "ema") 
-  dir.create(emaPath, recursive = TRUE, showWarnings = FALSE)
-  
-  # Caminhos das pastas com resultados - _targets
-  targetsPath <- file.path(modelPath, "_targets")
-  dir.create(targetsPath, recursive = TRUE, showWarnings = FALSE)
-  
   # Caminhos das pastas com resultados - vetiver 
   # Version, Share, Deploy, and Monitor Models
   vetiverPath <- file.path(modelPath, "vetiver_board") 
@@ -204,15 +188,6 @@ ConfigurePredictiveModelRun <- function(
   
   # Script do pipeline targets
   scriptPath <- file.path(Sys.getenv("DirProjetos"), "/gpc.predictive.factory/_targets.R")
-  
-  # Renviron para performance/tuning
-  renvironPath <- file.path(Sys.getenv("DirProjetos"), "/gpc.predictive.factory/config/.Renviron")
-  
-  # Profile para performance/tuning
-  rprofilePath <- file.path(Sys.getenv("DirProjetos"), "/gpc.predictive.factory/config/.Rprofile")
-  
-  # Makevars para performance/tuning
-  makevarsPath <- file.path(Sys.getenv("DirProjetos"), "/gpc.predictive.factory/config/Makevars")
   
   #### Definicao das datas ####
   
@@ -283,23 +258,17 @@ ConfigurePredictiveModelRun <- function(
     ),
     paths = list(
       modelPath = modelPath,
-      edaPath = edaPath,
-      targetsPath = targetsPath,
       vetiverPath = vetiverPath,
-      emaPath = emaPath,
       reportsPath = reportsPath,
       artifactsPath = artifactsPath,
       logsRegistryPath = logsRegistryPath,
       logsTelemetryPath = logsTelemetryPath,
       logsTracesPath = logsTracesPath,
-      scriptPath = scriptPath,
-      RenvironPath = renvironPath,
-      RprofilePath = rprofilePath,
-      MakevarsPath = makevarsPath
+      scriptPath = scriptPath
     )
   )
   
-  ## Gravacao da configuracao e do lock de execucao
+  ## Gravacao da configuracao
   # Salva configuracoes
   yaml::write_yaml(
     modelRunConfig, 
@@ -310,9 +279,6 @@ ConfigurePredictiveModelRun <- function(
   Sys.setenv(
     GPC_PREDICTIVE_FACTORY_RUN_CONFIG = idModel
   )
-  
-  # Indica processamento em andamento
-  CreateRunLock(modelPath)
   
   cli_alert_success("Definição da configuração dos parâmetros do modelo preditivo")
   

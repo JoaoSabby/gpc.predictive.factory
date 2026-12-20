@@ -18,7 +18,8 @@
 #'
 #' @details
 #' O contexto é o mesmo `TARGET_MODEL`, `PREDICTION_HORIZON`, `SUMMARY_WINDOW` e
-#' `LANDMARK_WINDOW`, com `DATA_REFERENCIA` igual ao mês anterior ao da execução. A
+#' `LANDMARK_WINDOW`, com `DATA_REFERENCIA` igual ao mês anterior ao da execução. Só os
+#' 10 candidatos de maior `SCORE` entram na grade, para que ela não cresça a cada mês. A
 #' consulta usa a view `dk.VW_ML_MODEL_ARTIFACT_TUNE_MODEL_XGBOOST_BINARY_LOGISTIC`, que
 #' expõe em colunas os candidatos gravados no artefato
 #' `TUNE_MODEL_XGBOOST_BINARY_LOGISTIC`.
@@ -92,7 +93,8 @@ TuneModelInitialGrid <- function(
     landmarkWindow
 ){
   ## Candidatos do mes anterior
-  # Mesmo contexto de modelo; LAMBDA e palavra reservada no DuckDB 2.0 e vai entre aspas
+  # Mesmo contexto de modelo, so os 10 melhores: a grade nao cresce mes a mes;
+  # LAMBDA e palavra reservada no DuckDB 2.0 e vai entre aspas
   dataAnterior <- lubridate::floor_date(as.Date(dataReferencia), unit = "month") %m-% months(1L)
   candidatos <- DBI::dbGetQuery(
     conn = DuckdbConnection(),
@@ -108,6 +110,8 @@ TuneModelInitialGrid <- function(
       FROM dk.VW_ML_MODEL_ARTIFACT_TUNE_MODEL_XGBOOST_BINARY_LOGISTIC
       WHERE TARGET_MODEL = ? AND PREDICTION_HORIZON = ? AND SUMMARY_WINDOW = ?
         AND LANDMARK_WINDOW = ? AND DATA_REFERENCIA = ?
+      ORDER BY SCORE DESC
+      LIMIT 10
     ", list(toupper(targetModel), as.integer(predictionHorizon), as.integer(summaryWindow), as.integer(landmarkWindow), dataAnterior))
   )
   # Sem historico de tuning para o contexto, nao ha grade inicial

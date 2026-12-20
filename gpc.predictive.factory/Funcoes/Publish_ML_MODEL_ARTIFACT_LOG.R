@@ -14,14 +14,14 @@
 #' @details
 #' | Tipo de artefato | Fonte |
 #' |---|---|
-#' | `LOG_PIPELINE_ENVIRONMENT` | node `pipelineBegin` (`targets::tar_read()`): `platform` e `packages` de `sessioninfo` no nível superior, demais campos opcionais, sem as variáveis de ambiente |
+#' | `LOG_PIPELINE_ENVIRONMENT` | node `pipelineBegin` (`targets::tar_read()`): `platform` e `packages` de `sessioninfo` no nível superior, demais campos opcionais |
 #' | `LOG_PIPELINE_MANIFEST` | `targets::tar_manifest()` do script `_targets.R` |
 #' | `LOG_PIPELINE_METADATA` | `targets::tar_meta()` do store |
 #' | `LOG_PIPELINE_PROGRESS` | `targets::tar_progress()` do store |
 #' | `LOG_NODE_RUN_TELEMETRY` | arquivos do `autometric` em `logs/telemetry`, em `metrics$nodes`, com `timestamp` da publicação |
 #'
-#' As variáveis de ambiente do processo (`Environment` em `pipelineBegin`) não são
-#' publicadas, pois podem conter credenciais. O ambiente publicado inclui usuário,
+#' As variáveis de ambiente do processo não são coletadas por `pipelineBegin`, pois podem
+#' conter credenciais. O ambiente publicado inclui usuário,
 #' processos, memória, limite de threads, `lscpu` e informações de sessão.
 #'
 #' A telemetria é registrada por `LogNodeRunTelemetry()` em um arquivo por node; os
@@ -78,9 +78,8 @@ Publish_ML_MODEL_ARTIFACT_LOG <- function(modelRunConfig, modelRegistry = 0L){
   # Store e script do targets
   storePath <- modelRunConfig$paths$modelPath
   scriptPath <- modelRunConfig$paths$scriptPath
-  # Ambiente da execucao sem as variaveis de ambiente
+  # Ambiente da execucao
   ambiente <- targets::tar_read(pipelineBegin, store = storePath)
-  ambiente$Environment <- NULL
   # Plataforma e pacotes no nivel superior, conforme o contrato
   ambiente <- c(
     list(

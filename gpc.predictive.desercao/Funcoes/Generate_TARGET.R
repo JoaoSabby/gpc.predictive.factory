@@ -30,6 +30,9 @@
 #' 1. grava `SEQUENCIA_CLIENTE`, `DATA_REFERENCIA_TARGET`, `HORIZONTE_PREDITIVO`, `TARGET`
 #'     e `EVENT_DATE` com `DbCreateTableMemoryFromQuery()`.
 #'
+#' `dataReferencia`, `dataTargetStart` e `dataTargetLimit` entram na query como variáveis do
+#' bloco PL/SQL do CTAS, por `DbBindVariables()`, e não como literais montados no R.
+#'
 #' É chamada pelo node `table_TARGET` de `BuildPipelineHistoricalData()`,
 #' na Predictive Factory. Cada learning task define a sua `Generate_TARGET()`; é a única
 #' função do pipeline que pertence à learning task, e não à Predictive Factory.
@@ -96,9 +99,14 @@ Generate_TARGET <- function(
   # Tabela In-Memory do target no Oracle
   nomeTabela <- str_c("IM_ML_TARGET_", targetModel)
 
-  ## Data de referencia como literal SQL
-  # Data do evento dos negativos
-  literalDataReferencia <- str_c("DATE '", format(as.Date(dataReferencia), "%Y-%m-%d"), "'")
+  ## Variaveis do bloco PL/SQL do CTAS
+  # As datas entram na query por DbBindVariables(), o que mantem o SQL
+  # renderizado identico entre meses
+  bindVariables <- tibble(
+    dataReferencia = dataReferencia,
+    dataTargetStart = dataTargetStart,
+    dataTargetLimit = dataTargetLimit
+  )
 
   ## Montagem do target
   # Primeiro mes do evento na janela do target para os positivos
@@ -107,8 +115,8 @@ Generate_TARGET <- function(
       Db("POS_KPI_CLIENTE_PF_MES") |>
         filter(
           (IND_ATIVO == "N"),
-          (DATA_REFERENCIA >= dataTargetStart),
-          (DATA_REFERENCIA <= dataTargetLimit)
+          (DATA_REFERENCIA >= !!DbBindVariables("dataTargetStart")),
+          (DATA_REFERENCIA <= !!DbBindVariables("dataTargetLimit"))
         ) |>
         group_by(SEQUENCIA_CLIENTE) |>
         summarise(
@@ -122,10 +130,12 @@ Generate_TARGET <- function(
     ) |>
     transmute(
       SEQUENCIA_CLIENTE,
-      DATA_REFERENCIA_TARGET = dataReferencia,
+      DATA_REFERENCIA_TARGET = !!DbBindVariables("dataReferencia"),
       HORIZONTE_PREDITIVO = predictionHorizon,
       TARGET = coalesce(TARGET, 0L),
-      EVENT_DATE = !!sql(str_c("TRUNC(COALESCE(EVENT_DATE, ", literalDataReferencia, "), 'MM')"))
+      EVENT_DATE = !!sql(
+        str_c("TRUNC(COALESCE(EVENT_DATE, ", DbBindVariables("dataReferencia"), "), 'MM')")
+      )
     ) |>
     DbCast(
       SEQUENCIA_CLIENTE = DbCastTo_SEQUENCIA_CLIENTE(),
@@ -133,7 +143,10 @@ Generate_TARGET <- function(
       HORIZONTE_PREDITIVO = DbCastToInteger(2L),
       TARGET = DbCastToLogical()
     ) |>
-    DbCreateTableMemoryFromQuery(nomeTabela)
+    DbCreateTableMemoryFromQuery(
+      nomeTabela = nomeTabela,
+      bindVariables = bindVariables
+    )
 
   ## Retorno
   # Retorna o nome da tabela

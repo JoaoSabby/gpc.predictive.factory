@@ -6,7 +6,6 @@
 #'   nodeName,
 #'   contentBytes,
 #'   artifactContract,
-#'   modelRegistry,
 #'   pacotes,
 #'   durationSeconds = 0
 #' )
@@ -34,6 +33,10 @@
 #' As versões dos pacotes são lidas por `utils::packageVersion()` no momento da
 #' execução, o que torna o BOM fiel ao ambiente que produziu o artefato.
 #'
+#' O identificador do modelo não entra no documento: o artefato é publicado durante o
+#' grafo, com o ID provisório, e a própria linha de `ML_MODEL_ARTIFACT` já o identifica por
+#' `ID_ML_MODEL_REGISTRY`, que `AssignIdentifiers_ML_IM()` troca pelo definitivo.
+#'
 #' @section Ciclo de Vida:
 #' Função introduzida na versão 0.2.0 do projeto, extraída de
 #' `Publish_ML_MODEL_ARTIFACT()`, em estágio homologado.
@@ -53,7 +56,6 @@
 #' @param contentBytes Vetor `raw` com o conteúdo gravado.
 #' @param artifactContract Lista com o contrato do tipo de artefato
 #'   (`ARTIFACT_CONTRACT` convertido por `jsonlite::fromJSON()`).
-#' @param modelRegistry Inteiro com o identificador do modelo.
 #' @param pacotes Vetor de caracteres com os pacotes R do BOM.
 #' @param durationSeconds Duração do node, em segundos (padrão: `0`).
 #'
@@ -80,7 +82,6 @@
 #'   nodeName = "select_features_filter",
 #'   contentBytes = charToRaw("{}"),
 #'   artifactContract = contrato,
-#'   modelRegistry = 0L,
 #'   pacotes = c("targets", "duckdb")
 #' )
 #' }
@@ -95,7 +96,6 @@ BuildArtifactMetadata <- function(
     nodeName,
     contentBytes,
     artifactContract,
-    modelRegistry,
     pacotes,
     durationSeconds = 0
 ){
@@ -145,7 +145,7 @@ BuildArtifactMetadata <- function(
         predicate = list(
           buildDefinition = list(
             buildType = "urn:predictive-factory:build:targets",
-            externalParameters = list(id_ml_model_registry = as.integer(modelRegistry), node = nodeName)
+            externalParameters = list(node = nodeName)
           ),
           runDetails = list(
             builder = list(id = "urn:predictive-factory:builder:r"),
