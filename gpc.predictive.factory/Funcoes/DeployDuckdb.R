@@ -22,12 +22,13 @@
 #' A verificação torna a cópia idempotente: uma geração de features reaproveitada de
 #' execução anterior não é duplicada, e a retomada após uma falha não repete linhas.
 #'
-#' Antes da cópia, a lineage e a feature store de cada geração presente em `im` são
-#' removidas de `dk`. Uma geração só é recalculada quando o Oracle ainda não a tem
+#' Antes da cópia, a lineage e a feature store de cada geração recalculada, isto é, com
+#' registro em `im.ML_FEATURE_GENERATION`, são removidas de `dk`. Uma geração só é recalculada quando o Oracle ainda não a tem
 #' (`CheckFeatureGenerationExists()`); se uma execução anterior a gravou em `dk` e falhou
 #' antes do Oracle, as features recalculadas substituem as de `dk`, e os dois destinos
-#' ficam com o mesmo snapshot. Gerações apenas reaproveitadas não têm linhas em `im` e
-#' não são alteradas. Em caso de erro, a transação é desfeita e as tabelas de `im` são
+#' ficam com o mesmo snapshot. Gerações apenas reaproveitadas não têm registro em
+#' `im.ML_FEATURE_GENERATION`: a feature store copiada de `dk` para `im` pela
+#' `Publish_ML_FEATURE_STORE()` não é regravada em `dk`. Em caso de erro, a transação é desfeita e as tabelas de `im` são
 #' preservadas.
 #'
 #' O cliente Quack não aceita, numa mesma instrução, gravar em `dk` e ler de `dk` ou de
@@ -91,7 +92,8 @@ DeployDuckdb <- function(){
     ML_MODEL_ARTIFACT = "ID_ML_MODEL_REGISTRY",
     ML_MODEL_PREDICTION = "ID_ML_MODEL_REGISTRY"
   )
-  # Tabelas cujas linhas das geracoes presentes em im substituem as de dk
+  # Tabelas cujas linhas das geracoes novas (com registro em im.ML_FEATURE_GENERATION)
+  # substituem as de dk; a geracao reaproveitada ja esta em dk e nao e regravada
   tabelasSubstituidas <- c("ML_FEATURE_LINEAGE", "ML_FEATURE_STORE")
   # Conexao unica, usada tambem no rollback
   conexao <- DuckdbConnection()
@@ -107,9 +109,10 @@ DeployDuckdb <- function(){
         conn = conexao,
         statement = glue::glue("CREATE OR REPLACE TEMPORARY TABLE DEPLOY_{tabela} AS SELECT * FROM im.{tabela}")
       )
-      # Chaves de dk que permanecem apos a substituicao das geracoes de im
+      # Chaves de dk que permanecem apos a substituicao das geracoes novas
+      # DEPLOY_ML_FEATURE_GENERATION ja existe: e a primeira tabela da lista
       filtro <- if(tabela %in% tabelasSubstituidas){
-        glue::glue("WHERE {chave} NOT IN (SELECT {chave} FROM temp.DEPLOY_{tabela})")
+        glue::glue("WHERE {chave} NOT IN (SELECT {chave} FROM temp.DEPLOY_ML_FEATURE_GENERATION)")
       } else {
         ""
       }
@@ -137,16 +140,16 @@ DeployDuckdb <- function(){
   on.exit(if(!transacaoConfirmada) DBI::dbRollback(conexao), add = TRUE, after = FALSE)
 
   ## Substituicao das features regeneradas
-  # Lineage e feature store das geracoes presentes em im saem de dk; os identificadores
-  # vao como literais, pois o cliente Quack nao executa DELETE com subconsulta em im
+  # Lineage e feature store das geracoes novas saem de dk; os identificadores vao como
+  # literais, pois o cliente Quack nao executa DELETE com subconsulta em im
+  geracoes <- DBI::dbGetQuery(
+    conn = conexao,
+    statement = "SELECT DISTINCT ID_ML_FEATURE_GENERATION AS ID FROM temp.DEPLOY_ML_FEATURE_GENERATION"
+  )$ID
   purrr::walk(
     .x = tabelasSubstituidas,
     .f = function(tabela){
-      # Geracoes com linhas desta tabela em im
-      geracoes <- DBI::dbGetQuery(
-        conn = conexao,
-        statement = glue::glue("SELECT DISTINCT ID_ML_FEATURE_GENERATION AS ID FROM temp.DEPLOY_{tabela}")
-      )$ID
+      # Sem geracao nova, nada e substituido
       if(length(geracoes) == 0L){
         return(invisible(0L))
       }
