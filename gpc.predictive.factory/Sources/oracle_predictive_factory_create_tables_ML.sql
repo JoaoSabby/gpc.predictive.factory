@@ -4533,7 +4533,7 @@ ALTER TABLE ML_MODEL_REGISTRY ADD (
 #'
 #' @details
 #' O conteúdo fica em uma única coluna, definida por
-#' `ML_LIBRARY_ARTIFACT.ARTIFACT_STORAGE`: `CONTENT_TEXT`, `CONTENT_JSON`, `CONTENT_RAW`
+#' `ML_LIBRARY_ARTIFACT.ARTIFACT_STORAGE`: `CONTENT_TEXT` (`CLOB`), `CONTENT_JSON`, `CONTENT_RAW`
 #' (conteúdo já comprimido, sem nova compressão) ou `CONTENT_RAW_COMPRESS`.
 #' `CONTENT_METADATA` segue o schema
 #' `urn:predictive-factory:schemas:artifact-instance-metadata:v1` (linhagem OpenLineage,
@@ -4581,7 +4581,7 @@ CREATE TABLE ML_MODEL_ARTIFACT (
   ID_ML_LIBRARY_ARTIFACT           NUMBER(4) NOT NULL,
   CONTENT_HASH256                  VARCHAR2(64 BYTE) NOT NULL,
   CONTENT_METADATA                 BLOB NOT NULL,
-  CONTENT_TEXT                     BLOB,
+  CONTENT_TEXT                     CLOB,
   CONTENT_JSON                     BLOB,
   CONTENT_RAW                      BLOB,
   CONTENT_RAW_COMPRESS             BLOB

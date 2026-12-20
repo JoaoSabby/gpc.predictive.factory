@@ -27,7 +27,8 @@
 #' `ML_MODEL_ARTIFACT`), a extensão `oracle` limita cada valor a 65535 bytes, abaixo do
 #' tamanho de contratos, lineages e artefatos. Nessas tabelas, as linhas de cada
 #' identificador, poucas, são lidas da origem e gravadas pelo `ROracle` (`ConexaoDB()`),
-#' linha a linha, com o `BLOB` como lista de `raw` (`ora.type = "blob"`) e confirmação
+#' linha a linha, com o `BLOB` como lista de `raw` (`ora.type = "blob"`), as colunas `CLOB`
+#' do Oracle (como `CONTENT_TEXT`) como texto (`ora.type = "clob"`) e confirmação
 #' (`COMMIT`) ao final de cada identificador. Um `BLOB` nulo fica fora do `INSERT`, pois
 #' o `ROracle` converte em texto uma lista com elemento nulo.
 #'
@@ -171,6 +172,15 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
         ifelse(codigo[lista], "CAST(CAST(", "CAST("), colunasSql[lista],
         ifelse(codigo[lista], " AS VARCHAR) AS BIGINT)", " AS VARCHAR)"), " AS ", colunasSql[lista]
       )
+      # Colunas CLOB da tabela no Oracle, gravadas como CLOB pelo ROracle
+      colunasClob <- DBI::dbGetQuery(
+        conn = ConexaoDB(),
+        statement = paste(
+          "SELECT COLUMN_NAME FROM USER_TAB_COLUMNS",
+          "WHERE TABLE_NAME = :1 AND DATA_TYPE = 'CLOB'"
+        ),
+        data = tibble::tibble(tabela = tabela)
+      )$COLUMN_NAME
       # Copia cada identificador ausente no Oracle, pelo catalogo ora (o ora_bulk e
       # somente leitura)
       copiado <- purrr::map_lgl(
@@ -208,8 +218,13 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
                 # elemento nulo; a coluna omitida recebe NULL no Oracle
                 presente <- vapply(registro, \(valor) !(is.list(valor) && is.null(valor[[1L]])), logical(1L))
                 registro <- registro[, presente, drop = FALSE]
-                # BLOB como lista de raw com o tipo do ROracle; integer64 como numerico
-                registro[] <- lapply(registro, \(valor){
+                # BLOB como lista de raw e CLOB como texto, com o tipo do ROracle;
+                # integer64 como numerico
+                registro[] <- purrr::imap(registro, \(valor, nomeColuna){
+                  if(nomeColuna %in% colunasClob){
+                    attr(valor, "ora.type") <- "clob"
+                    return(valor)
+                  }
                   if(is.list(valor)){
                     valor <- unclass(valor)
                     attr(valor, "ora.type") <- "blob"
