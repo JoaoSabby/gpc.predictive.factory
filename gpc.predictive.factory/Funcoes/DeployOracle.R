@@ -66,12 +66,11 @@
 #' @section Efeitos Colaterais:
 #' - insere linhas nas tabelas `ML_*` do Oracle Database, pelo catálogo `ora` ou, nas
 #'   tabelas com `BLOB`, pelo `ROracle`;
-#' - recria a view `VW_ML_FEATURE_LINEAGE`
-#'   (`oracle_create_view_VW_ML_FEATURE_LINEAGE.sql.template`), que abre em colunas o
-#'   JSON de `ML_FEATURE_LINEAGE`;
-#' - recria as macros de tabela `VW_ML_FEATURE` e `VW_ML_MODEL`
-#'   (`oracle_create_function_VW_ML_*.sql.template`), que abrem por cliente a geração,
-#'   a store e a lineage, e o registro, o target, a predição e os artefatos do modelo.
+#' - recria as macros de tabela (`oracle_create_function_VW_ML_*.sql.template`), que
+#'   recebem os filtros como bind variables: `VW_ML_FEATURE_LINEAGE` abre em colunas o
+#'   JSON de `ML_FEATURE_LINEAGE` de uma geração; `VW_ML_FEATURE` abre por cliente a
+#'   geração, a store e a lineage; `VW_ML_MODEL` abre por cliente o registro, o target,
+#'   a predição e os artefatos do modelo.
 #'
 #' @param origem Catálogo de origem das linhas: `"im"` (padrão) ou `"dk"`.
 #' @param modelRegistry Inteiro com o identificador definitivo do modelo, que restringe
@@ -245,17 +244,10 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
     }
   )
 
-  ## View das lineages
-  # Recria a VW_ML_FEATURE_LINEAGE, que abre em colunas o JSON de ML_FEATURE_LINEAGE
-  DbExecuteTemplate(
-    fileTemplate = "oracle_create_view_VW_ML_FEATURE_LINEAGE.sql",
-    tagsTemplate = list(tag_view_name = "VW_ML_FEATURE_LINEAGE")
-  )
-
   ## Macros de conferencia
-  # Recria as macros de tabela VW_ML_FEATURE e VW_ML_MODEL, abertas por cliente
+  # Recria as macros de tabela das lineages e das features e do modelo por cliente
   purrr::walk(
-    .x = c("VW_ML_FEATURE", "VW_ML_MODEL"),
+    .x = c("VW_ML_FEATURE_LINEAGE", "VW_ML_FEATURE", "VW_ML_MODEL"),
     .f = \(nomeFuncao) DbExecuteTemplate(
       fileTemplate = glue::glue("oracle_create_function_{nomeFuncao}.sql"),
       tagsTemplate = list(tag_function_name = nomeFuncao)
