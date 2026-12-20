@@ -103,7 +103,10 @@
 #' )
 #' }
 #'
+#' @importFrom bit64 as.integer64
 #' @importFrom DBI dbGetQuery
+#' @importFrom stringi stri_replace_all_regex
+#' @importFrom stringr str_c str_pad
 #' @importFrom glue glue glue_data
 #' @importFrom pins board_folder
 #' @importFrom rmarkdown pdf_document render
@@ -150,18 +153,43 @@ PublishVetiverModelCard <- function(
   # Metricas do holdout indexadas pelo nome
   metrica <- stats::setNames(as.numeric(performanceMetrics$ESTIMATE), performanceMetrics$METRIC)
   prevalenciaTeste <- teste$PREVALENCIA[1L]
+  # Metricas com quatro casas decimais, sem format(): inteiro escalado e casas completadas
+  metricasQuatroCasas <- round(10000 * c(
+    pr_auc = metrica[["pr_auc"]],
+    roc_auc = metrica[["roc_auc"]],
+    sensitivity = metrica[["sens"]],
+    specificity = metrica[["spec"]],
+    accuracy = metrica[["accuracy"]],
+    prevalence_train = sum(treino$N * treino$PREVALENCIA) / sum(treino$N),
+    prevalence_test = prevalenciaTeste
+  ))
+  textoQuatroCasas <- stats::setNames(
+    stringr::str_c(
+      metricasQuatroCasas %/% 10000, ".",
+      stringr::str_pad(metricasQuatroCasas %% 10000, width = 4L, pad = "0")
+    ),
+    names(metricasQuatroCasas)
+  )
+  # Lift da PR AUC com uma casa decimal
+  liftUmaCasa <- round(10 * metrica[["pr_auc"]] / prevalenciaTeste)
+  # Contagens com ponto como separador de milhar, a partir do inteiro completo
+  contagens <- stringi::stri_replace_all_regex(
+    str = as.character(bit64::as.integer64(c(sum(treino$N), sum(teste$N)))),
+    pattern = "(?<=[0-9])(?=([0-9]{3})+$)",
+    replacement = "."
+  )
   valores <- list(
-    pr_auc = format(round(metrica[["pr_auc"]], 4), nsmall = 4),
-    roc_auc = format(round(metrica[["roc_auc"]], 4), nsmall = 4),
-    sensitivity = format(round(metrica[["sens"]], 4), nsmall = 4),
-    specificity = format(round(metrica[["spec"]], 4), nsmall = 4),
-    accuracy = format(round(metrica[["accuracy"]], 4), nsmall = 4),
+    pr_auc = textoQuatroCasas[["pr_auc"]],
+    roc_auc = textoQuatroCasas[["roc_auc"]],
+    sensitivity = textoQuatroCasas[["sensitivity"]],
+    specificity = textoQuatroCasas[["specificity"]],
+    accuracy = textoQuatroCasas[["accuracy"]],
     threshold = GetOption("predy_positive_class_threshold"),
-    prevalence_train = format(round(sum(treino$N * treino$PREVALENCIA) / sum(treino$N), 4), nsmall = 4),
-    prevalence_test = format(round(prevalenciaTeste, 4), nsmall = 4),
-    pr_auc_lift = format(round(metrica[["pr_auc"]] / prevalenciaTeste, 1), nsmall = 1),
-    n_train = format(sum(treino$N), big.mark = "."),
-    n_test = format(sum(teste$N), big.mark = "."),
+    prevalence_train = textoQuatroCasas[["prevalence_train"]],
+    prevalence_test = textoQuatroCasas[["prevalence_test"]],
+    pr_auc_lift = stringr::str_c(liftUmaCasa %/% 10, ".", liftUmaCasa %% 10),
+    n_train = contagens[1L],
+    n_test = contagens[2L],
     n_features = nrow(featureImportance),
     top_features = paste(utils::head(featureImportance$feature, 5L), collapse = ", "),
     target = modelRunConfig$configs$targetModel,

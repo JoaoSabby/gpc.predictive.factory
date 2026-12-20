@@ -160,7 +160,10 @@ Três mecanismos garantem rastreabilidade e reprodutibilidade:
   `INSERT` da carga associa à variável pelo `USING` do `EXECUTE IMMEDIATE`. O texto SQL
   enviado ao Oracle, e o seu SHA-256, é o mesmo em todos os meses; o valor chega ao
   otimizador como bind variable. Só o `CREATE TABLE` da estrutura vazia recebe os
-  literais (@tbl-literais), pois DDL não aceita bind variable.
+  literais (@tbl-literais), pois DDL não aceita bind variable. A bind variable não evita o
+  hard parse (nova análise do SQL com novo plano): o `DROP`, o `CREATE` e o `READ ONLY` da
+  tabela invalidam o cursor do `INSERT` a cada execução. Ela garante o texto igual entre
+  meses, o valor real para o otimizador (bind peeking) e o rastro do SQL em `V$SQL`.
 - **Auditoria por carga:** `DbCreateTableMemoryFromQuery()` insere no comentário
   `/* PF_LINEAGE: ... */` do `INSERT` uma tag fixa da lineage (pasta base do projeto e nome da tabela, como
   `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`), cria e carrega a tabela e devolve o

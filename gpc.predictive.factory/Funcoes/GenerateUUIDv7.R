@@ -21,7 +21,9 @@
 #' | 2 | variante (`10`) |
 #' | 62 | aleatórios |
 #'
-#' O instante é obtido de `Sys.time()`; os bits aleatórios, de `sample()`. A
+#' O instante é obtido de `Sys.time()`; os bits aleatórios e a variante, de um UUID v4 de
+#' `uuid::UUIDgenerate()`, que não usa nem altera o gerador de números aleatórios do R: um
+#' `set.seed()` anterior não repete os identificadores nem muda o sorteio seguinte. A
 #' ordenação lexicográfica dos identificadores acompanha a ordem de criação, o que
 #' favorece índices e a leitura cronológica dos metadados.
 #'
@@ -45,6 +47,9 @@
 #'
 #' @seealso \code{\link{BuildArtifactMetadata}}
 #'
+#' @importFrom stringr str_remove_all
+#' @importFrom uuid UUIDgenerate
+#'
 #' @references
 #' Davis, K., Peabody, B., & Leach, P. (2024). RFC 9562: Universally Unique
 #' IDentifiers (UUIDs). IETF.
@@ -56,14 +61,18 @@
 #' @export
 GenerateUUIDv7 <- function(){
   ## Instante em milissegundos
-  # Primeiros 48 bits do identificador
+  # Primeiros 48 bits do identificador, em 12 digitos hexadecimais
   ms <- floor(as.numeric(Sys.time()) * 1000)
-  tempo <- sprintf("%06x%06x", floor(ms / 2^24), ms %% 2^24)
+  digitosHex <- c(0:9, letters[1:6])
+  tempo <- paste(digitosHex[floor(ms / 16^(11:0)) %% 16 + 1], collapse = "")
 
   ## Bits aleatorios e variante
-  # Sorteia 18 digitos hexadecimais e o digito da variante
-  aleatorio <- paste(sample(c(0:9, letters[1:6]), 18L, replace = TRUE), collapse = "")
-  variante <- sample(c("8", "9", "a", "b"), 1L)
+  # Vem de um UUID v4 do pacote uuid, que nao usa nem altera o gerador do R
+  # (sample() mudaria o estado de set.seed() e repetiria os bits entre execucoes)
+  hexAleatorio <- stringr::str_remove_all(uuid::UUIDgenerate(use.time = FALSE), "-")
+  # Posicoes 13 (versao) e 17 (variante) do v4 ficam fora dos digitos aleatorios
+  aleatorio <- paste0(substr(hexAleatorio, 1L, 12L), substr(hexAleatorio, 19L, 24L))
+  variante <- substr(hexAleatorio, 17L, 17L)
 
   ## Montagem
   # Formato canonico 8-4-4-4-12
