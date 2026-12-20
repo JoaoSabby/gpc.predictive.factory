@@ -11,7 +11,7 @@
 #'
 #' | Placeholder | Conteúdo |
 #' |---|---|
-#' | `{{tag_qb_name}}` | hint `QB_NAME(PF_LINEAGE)`, que marca o `SELECT` de toda carga de lineage (nome de query block com até 20 caracteres) |
+#' | `{{tag_qb_name}}` | hint `QB_NAME(PF_LINEAGE)`, que marca o `SELECT` de toda carga de lineage no hint report e no outline (nome de query block com até 20 caracteres) |
 #' | `{{tag_id}}` | tag fixa da lineage, no comentário `/* PF_LINEAGE: ... */` do `INSERT`, que identifica o cursor em `V$SQL` |
 #' | `{{tag_table_name}}` | nome da tabela, com prefixo `IM_` |
 #' | `{{tag_query_content}}` | SQL renderizado da query, com os placeholders `:nome` |

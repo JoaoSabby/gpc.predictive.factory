@@ -56,7 +56,9 @@
 #' `_` (por exemplo, `GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO`). Ela vai no
 #' comentário `/* PF_LINEAGE: <tag> */` do `INSERT`, que identifica os SQLs das
 #' lineages em `V$SQL`. O `SELECT` da carga recebe ainda o hint `QB_NAME(PF_LINEAGE)`,
-#' nome fixo que marca toda carga de lineage nos planos (`V$SQL_PLAN.QBLOCK_NAME`): o
+#' nome fixo que marca toda carga de lineage no hint report e no outline do plano (o
+#' Oracle funde os blocos e `V$SQL_PLAN.QBLOCK_NAME` traz outro nome; para localizar a
+#' carga, vale a tag do comentário). O
 #' Oracle recusa nomes de query block com mais de 20 caracteres (`hinted query block name
 #' is too long`), o que impede pôr a tag completa no hint.
 #'
