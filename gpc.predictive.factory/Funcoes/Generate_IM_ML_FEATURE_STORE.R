@@ -43,8 +43,9 @@
 #'    otimizador, com o join group e o perfil da sessão OLAP;
 #' #. aplica `left_join()` sucessivos com cada tabela de lineage, por meio de
 #'    `purrr::reduce()`;
-#' #. acrescenta `DATA_REFERENCIA_FEATURE`, `JANELA_AGREGACAO` e `JANELA_HISTORICO` e
-#'    converte os tipos com `DbCast()`;
+#' #. acrescenta `DATA_REFERENCIA_FEATURE`, `JANELA_AGREGACAO` e `JANELA_HISTORICO`, que
+#'    entram como variáveis do bloco PL/SQL do CTAS, por `DbBindVariables()`, e converte
+#'    os tipos com `DbCast()`;
 #' #. grava o resultado com `DbCreateTableMemoryFromQuery()`, com quatro threads de
 #'    inserção.
 #'

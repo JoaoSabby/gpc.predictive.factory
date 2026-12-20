@@ -30,6 +30,9 @@
 #' 1. grava `SEQUENCIA_CLIENTE`, `DATA_REFERENCIA_TARGET`, `HORIZONTE_PREDITIVO`, `TARGET`
 #'     e `EVENT_DATE` com `DbCreateTableMemoryFromQuery()`.
 #'
+#' `dataReferencia`, `dataTargetStart` e `dataTargetLimit` entram na query como variáveis do
+#' bloco PL/SQL do CTAS, por `DbBindVariables()`, e não como literais montados no R.
+#'
 #' É chamada pelo node `table_TARGET` de `BuildPipelineHistoricalData()`,
 #' na Predictive Factory. Cada learning task define a sua `Generate_TARGET()`; é a única
 #' função do pipeline que pertence à learning task, e não à Predictive Factory.
