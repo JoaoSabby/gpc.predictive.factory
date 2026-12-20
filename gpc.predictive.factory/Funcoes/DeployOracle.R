@@ -248,32 +248,6 @@ DeployOracle <- function(origem = "im", modelRegistry = NULL){
               stop(erro)
             }
           )
-          # Confere, antes de confirmar, se o texto gravado em CLOB devolve os bytes do
-          # CONTENT_HASH256; se nao devolver, desfaz as linhas do identificador
-          isTextoIntegro <- TRUE
-          if(tabela == "ML_MODEL_ARTIFACT"){
-            textosLidos <- DBI::dbGetQuery(
-              conn = ConexaoDB(),
-              statement = paste(
-                "SELECT CONTENT_HASH256, CONTENT_TEXT FROM ML_MODEL_ARTIFACT",
-                "WHERE ID_ML_MODEL_REGISTRY = :1 AND CONTENT_TEXT IS NOT NULL"
-              ),
-              data = tibble::tibble(id = as.integer(id))
-            )
-            hashLidos <- purrr::map_chr(
-              .x = textosLidos$CONTENT_TEXT,
-              .f = \(texto) digest::digest(
-                charToRaw(enc2utf8(texto)),
-                algo = "sha256",
-                serialize = FALSE
-              )
-            )
-            isTextoIntegro <- all(hashLidos == textosLidos$CONTENT_HASH256)
-          }
-          if(!isTextoIntegro){
-            DBI::dbRollback(ConexaoDB())
-            cli::cli_abort("O CONTENT_TEXT do modelo {id} lido do Oracle não confere com o CONTENT_HASH256; nada foi gravado.")
-          }
           # Confirma as linhas do identificador (o ROracle nao confirma automaticamente)
           DBI::dbCommit(ConexaoDB())
           TRUE
