@@ -26,7 +26,8 @@
 #' Sem o bloco `featureLineage`, o `QUERY_TEXT` (`CLOB`) não é lido e as linhas repetidas
 #' (feature presente em mais de uma lineage) são removidas com `DISTINCT`. A macro é criada
 #' por `DeployOracle()` (template `oracle_create_function_VW_ML_FEATURE.sql.template`).
-#' A data vai como `POSIXct` em UTC, que o `ROracle` liga ao `DATE` do Oracle.
+#' A data vai como texto `AAAA-MM-DD` e é convertida no SQL por `TO_DATE`, ainda como
+#' bind variable, para não depender do fuso da sessão do R e do Oracle.
 #'
 #' @section Funções Chamadas:
 #' ```{mermaid}
@@ -123,10 +124,12 @@ DbQuery_VW_ML_FEATURE <- function(dataReferencia, landmarkWindow, summaryWindow,
   features <- DBI::dbGetQuery(
     conn = ConexaoDB(),
     statement = glue::glue(
-      "SELECT {distinto}{listaColunas} FROM VW_ML_FEATURE(:1, :2, :3, :4) ORDER BY FEATURE_NAME"
+      "SELECT {distinto}{listaColunas} ",
+      "FROM VW_ML_FEATURE(TO_DATE(:1, 'YYYY-MM-DD'), :2, :3, :4) ",
+      "ORDER BY FEATURE_NAME"
     ),
     data = tibble::tibble(
-      dataReferencia = as.POSIXct(as.Date(dataReferencia), tz = "UTC"),
+      dataReferencia = as.character(as.Date(dataReferencia)),
       landmarkWindow = as.integer(landmarkWindow),
       summaryWindow = as.integer(summaryWindow),
       sequenciaCliente = as.integer(sequenciaCliente)

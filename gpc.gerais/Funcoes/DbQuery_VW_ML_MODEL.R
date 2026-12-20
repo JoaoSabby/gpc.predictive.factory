@@ -13,9 +13,10 @@
 #' resultado em um tibble. Os filtros vão como bind variables.
 #'
 #' @details
-#' O registro do modelo (`ID_ML_MODEL_REGISTRY` a `CREATED_AT`) e a identificação do
-#' registro do cliente (`ORIGEM`, `ID_ML_FEATURE_GENERATION_CLIENTE`,
-#' `DATA_REFERENCIA_CLIENTE`, `SEQUENCIA_CLIENTE`) vêm sempre. Os blocos de informação,
+#' O registro do modelo (`ID_ML_MODEL_REGISTRY` a `CREATED_AT`) vem sempre, e a
+#' identificação do registro do cliente (`ORIGEM`, `ID_ML_FEATURE_GENERATION_CLIENTE`,
+#' `DATA_REFERENCIA_CLIENTE`, `SEQUENCIA_CLIENTE`) vem sempre que não for só o bloco
+#' de artefatos. Os blocos de informação,
 #' desligados por padrão, acrescentam colunas:
 #'
 #' | Bloco | Colunas |
@@ -27,11 +28,13 @@
 #' `modelTarget` e `modelPrediction` também filtram as linhas pela `ORIGEM`; sem nenhum
 #' dos dois, vêm as duas origens. O artefato abre uma linha por `ARTIFACT_OBJECT`:
 #' `modelArtifact = TRUE` traz todos, e um vetor de nomes traz só esses objetos (os nomes
-#' vão como bind variables). Sem artefatos, as linhas repetidas por artefato são removidas
-#' com `DISTINCT`.
+#' vão como bind variables). Com só o bloco de artefatos, cada objeto sai uma vez, sem
+#' o cliente, porque o artefato é do modelo. Sem artefatos, as linhas repetidas por
+#' artefato são removidas com `DISTINCT`.
 #'
-#' `dataReferencia` é a data da geração de features do treino. A data vai como `POSIXct`
-#' em UTC, que o `ROracle` liga ao `DATE` do Oracle. A macro é criada por
+#' `dataReferencia` é a data da geração de features do treino. A data vai como texto
+#' `AAAA-MM-DD` e é convertida no SQL por `TO_DATE`, ainda como bind variable, para não
+#' depender do fuso da sessão do R e do Oracle. A macro é criada por
 #' `DeployOracle()` (template `oracle_create_function_VW_ML_MODEL.sql.template`).
 #'
 #' @section Funções Chamadas:
@@ -116,16 +119,26 @@ DbQuery_VW_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
   }
 
   ## Colunas
-  # Colunas do registro do modelo e da identificacao do registro do cliente
+  # Colunas do registro do modelo
   colunas <- c(
     "ID_ML_MODEL_REGISTRY", "ID_ML_FEATURE_GENERATION", "DATA_REFERENCIA",
     "LANDMARK_WINDOW", "SUMMARY_WINDOW", "PREDICTION_HORIZON", "TARGET_MODEL",
-    "ORCHESTRATOR", "RUNTIME_LANGUAGE", "CREATED_AT", "ORIGEM",
-    "ID_ML_FEATURE_GENERATION_CLIENTE", "DATA_REFERENCIA_CLIENTE", "SEQUENCIA_CLIENTE"
+    "ORCHESTRATOR", "RUNTIME_LANGUAGE", "CREATED_AT"
   )
 
   # Artefato ligado por TRUE ou por nomes de objetos
   isArtefatoLigado <- !isFALSE(modelArtifact)
+
+  # So artefatos: o artefato e do modelo, entao cada objeto sai uma vez, sem o cliente
+  isApenasArtefato <- isArtefatoLigado && !modelTarget && !modelPrediction
+
+  # Identificacao do registro do cliente, exceto quando so ha artefatos
+  if(!isApenasArtefato){
+    colunas <- c(
+      colunas, "ORIGEM", "ID_ML_FEATURE_GENERATION_CLIENTE", "DATA_REFERENCIA_CLIENTE",
+      "SEQUENCIA_CLIENTE"
+    )
+  }
 
   # Colunas de cada bloco de informacao
   colunasBlocos <- list(
@@ -156,7 +169,7 @@ DbQuery_VW_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
   valores <- list(
     targetModel = as.character(targetModel),
     predictionHorizon = as.integer(predictionHorizon),
-    dataReferencia = as.POSIXct(as.Date(dataReferencia), tz = "UTC"),
+    dataReferencia = as.character(as.Date(dataReferencia)),
     landmarkWindow = as.integer(landmarkWindow),
     summaryWindow = as.integer(summaryWindow),
     sequenciaCliente = as.integer(sequenciaCliente),
@@ -184,15 +197,31 @@ DbQuery_VW_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
   }
 
   ## Consulta
-  # Consulta a macro com os filtros como bind variables posicionais
+  # Macro filtrada pela origem e pelos objetos, com os filtros como binds posicionais
+  fonte <- glue::glue(
+    "VW_ML_MODEL(:1, :2, TO_DATE(:3, 'YYYY-MM-DD'), :4, :5, :6) v ",
+    "WHERE ORIGEM IN (:7, :8){filtroArtefato}"
+  )
+
+  # Consulta com uma linha por registro do cliente (e por artefato, quando pedido)
+  consulta <- glue::glue(
+    "SELECT {distinto}{listaColunas} FROM {fonte} ",
+    "ORDER BY ORIGEM DESC, DATA_REFERENCIA_CLIENTE{ordemArtefato}"
+  )
+
+  # So artefatos: a primeira linha de cada objeto, qualquer que seja a origem
+  if(isApenasArtefato){
+    consulta <- glue::glue(
+      "SELECT {listaColunas} FROM (",
+      "SELECT v.*, ROW_NUMBER() OVER (PARTITION BY ARTIFACT_OBJECT ORDER BY ORIGEM) AS NR ",
+      "FROM {fonte}) WHERE NR = 1 ORDER BY ARTIFACT_OBJECT"
+    )
+  }
+
+  # Executa a consulta
   modelo <- DBI::dbGetQuery(
     conn = ConexaoDB(),
-    statement = glue::glue(
-      "SELECT {distinto}{listaColunas} ",
-      "FROM VW_ML_MODEL(:1, :2, :3, :4, :5, :6) ",
-      "WHERE ORIGEM IN (:7, :8){filtroArtefato} ",
-      "ORDER BY ORIGEM DESC, DATA_REFERENCIA_CLIENTE{ordemArtefato}"
-    ),
+    statement = consulta,
     data = tibble::as_tibble(valores)
   ) |>
     tibble::as_tibble()

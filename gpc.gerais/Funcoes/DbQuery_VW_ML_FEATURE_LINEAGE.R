@@ -16,7 +16,8 @@
 #' (coluna `NODE_NAME`). As colunas estão descritas no template
 #' `oracle_create_function_VW_ML_FEATURE_LINEAGE.sql.template`, criado por
 #' `DeployOracle()`. Com `lineageName = NULL`, traz todas as lineages da geração. A data
-#' vai como `POSIXct` em UTC, que o `ROracle` liga ao `DATE` do Oracle.
+#' vai como texto `AAAA-MM-DD` e é convertida no SQL por `TO_DATE`, ainda como bind
+#' variable, para não depender do fuso da sessão do R e do Oracle.
 #'
 #' @section Funções Chamadas:
 #' ```{mermaid}
@@ -81,9 +82,9 @@ DbQuery_VW_ML_FEATURE_LINEAGE <- function(dataReferencia, landmarkWindow, summar
   # Consulta a macro com os filtros como bind variables posicionais
   lineage <- DBI::dbGetQuery(
     conn = ConexaoDB(),
-    statement = "SELECT * FROM VW_ML_FEATURE_LINEAGE(:1, :2, :3, :4)",
+    statement = "SELECT * FROM VW_ML_FEATURE_LINEAGE(TO_DATE(:1, 'YYYY-MM-DD'), :2, :3, :4)",
     data = tibble::tibble(
-      dataReferencia = as.POSIXct(as.Date(dataReferencia), tz = "UTC"),
+      dataReferencia = as.character(as.Date(dataReferencia)),
       landmarkWindow = as.integer(landmarkWindow),
       summaryWindow = as.integer(summaryWindow),
       lineageName = lineageName
