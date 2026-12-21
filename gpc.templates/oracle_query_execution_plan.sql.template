@@ -7,10 +7,8 @@
 #' plano. Produz o nó `execution_plan` do contrato `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @details
-#' Entrada: o placeholder `{{tag_id}}`, substituído antes da execução pelo
-#' identificador inserido no comentário `PF_LINEAGE` do `INSERT` da carga. O cursor é localizado em
-#' `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 2` (`INSERT` da carga),
-#' o que exclui o bloco PL/SQL e a própria consulta.
+#' O cursor é localizado em `V$SQL` pelo texto do comando, restrito a `COMMAND_TYPE = 2`
+#' (`INSERT` da carga), o que exclui o bloco PL/SQL e a própria consulta.
 #'
 #' Havendo mais de um cursor com a tag, é usado o de execução mais recente
 #' (`LAST_ACTIVE_TIME`).
@@ -25,6 +23,9 @@
 #' `+HINT_REPORT` não constam da documentação oficial de `DBMS_XPLAN`; a
 #' alternativa documentada é `ALL ALLSTATS`, sem outline, binds capturados e
 #' relatório de hints. Dispensa Diagnostics Pack e Tuning Pack.
+#'
+#' @param tag_id Identificador da carga gravado no comentário `/* PF_LINEAGE: ... */` do
+#'   `INSERT`, usado para localizar o cursor em `V$SQL`.
 #'
 #' @references
 #' Oracle. Database PL/SQL Packages and Types Reference 19c: DBMS_XPLAN.

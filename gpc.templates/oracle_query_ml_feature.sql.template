@@ -11,16 +11,17 @@
 #' histórico, `:3` janela de agregação e `:4` cliente. Cada uma aparece uma única vez,
 #' porque o `ROracle` liga os valores pela posição.
 #'
-#' Tags:
-#'
-#' - `{{tag_distinct}}`: `DISTINCT ` ou vazio;
-#' - `{{tag_columns}}`: colunas devolvidas;
-#' - `{{tag_feature_text_columns}}`: colunas de feature da store convertidas em texto,
-#'   cada uma precedida de vírgula;
-#' - `{{tag_feature_unpivot_columns}}`: lista do `UNPIVOT` (`"Coluna" AS 'Coluna'`).
-#'
 #' A ligação com a lineage usa a lista `table_columns` da última etapa de cada lineage
 #' (a tabela final, de onde a feature store copia as colunas).
+#'
+#' @param tag_distinct `DISTINCT ` (com espaço final) ou vazio.
+#' @param tag_columns Colunas devolvidas, separadas por vírgula.
+#' @param tag_feature_text_columns Colunas de feature da store convertidas em texto, cada
+#'   uma precedida de vírgula.
+#' @param tag_feature_unpivot_columns Lista do `UNPIVOT` (`"Coluna" AS 'Coluna'`).
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
 #'
 #' @md
 #'

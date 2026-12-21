@@ -11,15 +11,16 @@
 #' de referência da predição (texto `AAAA-MM-DD`) e `:4` cliente (`NULL` traz todos).
 #' Cada uma aparece uma única vez, porque o `ROracle` liga os valores pela posição.
 #'
-#' Tags:
-#'
-#' - `{{tag_feature_columns}}`: colunas de feature da store (`s."Coluna"`), cada uma
-#'   precedida de vírgula, ou vazio;
-#' - `{{tag_feature_join}}`: junção com a `ML_FEATURE_STORE` pela geração, pelo mês e
-#'   pelo cliente da predição, ou vazio.
-#'
 #' A junção usa as três colunas da chave primária da store, de modo que o mês da predição
 #' limita a leitura a uma partição.
+#'
+#' @param tag_feature_columns Colunas de feature da store (`s."Coluna"`), cada uma
+#'   precedida de vírgula, ou vazio.
+#' @param tag_feature_join Junção com a `ML_FEATURE_STORE` pela geração, pelo mês e pelo
+#'   cliente da predição, ou vazio.
+#'
+#' @references
+#' Nenhuma referência verificável identificada.
 #'
 #' @md
 #'

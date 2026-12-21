@@ -182,7 +182,7 @@ DbQuery_ML_MODEL_PREDICTION <- function(targetModel, predictionHorizon, dataRefe
   ## Consulta
   # Monta a consulta pelo template
   consulta <- TemplateRender(
-    fileTemplate = "oracle_select_ML_MODEL_PREDICTION.sql",
+    fileTemplate = "oracle_query_ML_MODEL_PREDICTION.sql",
     tagsTemplate = list(
       tag_feature_columns = colunasFeature,
       tag_feature_join = juncaoFeature

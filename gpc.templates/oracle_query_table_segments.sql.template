@@ -7,14 +7,13 @@
 #' `table_segments` do contrato `GENERATE_FEATURE_LINEAGE`.
 #'
 #' @details
-#' Entrada: o placeholder `{{table_name}}`, substituído antes da execução pelo
-#' nome da tabela em maiúsculas.
+#' Saída: uma linha com a coluna `NODE_CONTENT` (CLOB com JSON); conteúdo nulo quando a
+#' tabela não tem segmentos. As chaves de cada objeto são os nomes das colunas de
+#' `USER_SEGMENTS`, em maiúsculas, entre eles `SEGMENT_NAME`, `PARTITION_NAME`,
+#' `SEGMENT_TYPE`, `TABLESPACE_NAME`, `BYTES`, `BLOCKS` e `EXTENTS`. A soma de `BYTES` dá
+#' o espaço ocupado em disco pela tabela.
 #'
-#' Saída: uma linha com a coluna `NODE_CONTENT` (CLOB com JSON); conteúdo nulo
-#' quando a tabela não tem segmentos. As chaves de cada objeto são os nomes das
-#' colunas de `USER_SEGMENTS`, em maiúsculas, entre eles `SEGMENT_NAME`,
-#' `PARTITION_NAME`, `SEGMENT_TYPE`, `TABLESPACE_NAME`, `BYTES`, `BLOCKS` e
-#' `EXTENTS`. A soma de `BYTES` dá o espaço ocupado em disco pela tabela.
+#' @param tag_table_name Nome da tabela auditada, em maiúsculas.
 #'
 #' @references
 #' Oracle. Database Reference 19c: DBA_SEGMENTS (USER_SEGMENTS).
@@ -35,4 +34,4 @@ SELECT JSON_ARRAYAGG(
          RETURNING CLOB
        ) AS node_content
   FROM user_segments s
- WHERE s.segment_name = '{{table_name}}'
+ WHERE s.segment_name = '{{tag_table_name}}'

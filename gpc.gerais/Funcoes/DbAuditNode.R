@@ -42,7 +42,7 @@
 #' @param nodeName Vetor de caracteres de comprimento 1 com o nome do nó no
 #'   documento de auditoria (ex.: `"execution_plan"`).
 #' @param nodeScript Vetor de caracteres de comprimento 1 com o nome do script,
-#'   sem a extensão `.template` (ex.: `"query_execution_plan.sql"`).
+#'   sem a extensão `.template` (ex.: `"oracle_query_execution_plan.sql"`).
 #' @param tagId Vetor de caracteres de comprimento 1 com a tag do comentário
 #'   `PF_LINEAGE` do `INSERT` da carga.
 #' @param nomeTabela Vetor de caracteres de comprimento 1 com o nome da tabela
@@ -60,7 +60,7 @@
 #' \dontrun{
 #' no <- DbAuditNode(
 #'   nodeName = "table_columns",
-#'   nodeScript = "query_table_columns.sql",
+#'   nodeScript = "oracle_query_table_columns.sql",
 #'   tagId = "GPC_PREDICTIVE_OF_INFLOW_IM_ML_CLIENTE_TREINO",
 #'   nomeTabela = "IM_ML_CLIENTE_TREINO"
 #' )
@@ -88,7 +88,7 @@ DbAuditNode <- function(nodeName, nodeScript, tagId, nomeTabela, nosOpcionais = 
     fileTemplate = nodeScript,
     tagsTemplate = list(
       tag_id = tagId,
-      table_name = nomeTabela
+      tag_table_name = nomeTabela
     )
   )
 

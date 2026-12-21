@@ -15,7 +15,7 @@
 #' O modelo é identificado pela chave natural do registro: target, horizonte de predição
 #' e geração de features do treino (`DATA_REFERENCIA`, `LANDMARK_WINDOW`,
 #' `SUMMARY_WINDOW`). A consulta está no template
-#' `oracle_select_ML_MODEL_ARTIFACT.sql.template`.
+#' `oracle_query_ML_MODEL_ARTIFACT.sql.template`.
 #'
 #' | `ARTIFACT_STORAGE` | Retorno |
 #' |---|---|
@@ -90,7 +90,7 @@ DbExtract_ML_MODEL_ARTIFACT <- function(artifactObject, targetModel, predictionH
   # Le o armazenamento e o conteudo do artefato, com os filtros como binds posicionais
   artefato <- DBI::dbGetQuery(
     conn = ConexaoDB(),
-    statement = TemplateRead("oracle_select_ML_MODEL_ARTIFACT.sql"),
+    statement = TemplateRead("oracle_query_ML_MODEL_ARTIFACT.sql"),
     data = tibble::tibble(
       dataReferencia = as.character(as.Date(dataReferencia)),
       landmarkWindow = as.integer(landmarkWindow),
