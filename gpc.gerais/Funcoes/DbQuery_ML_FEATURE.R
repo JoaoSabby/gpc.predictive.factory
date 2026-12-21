@@ -9,7 +9,7 @@
 #'
 #' Consulta no Oracle Database as features de um cliente em uma geração, uma linha por
 #' feature, juntando `ML_FEATURE_GENERATION`, `ML_FEATURE_STORE` e `ML_FEATURE_LINEAGE`
-#' pelo template `oracle_select_ML_FEATURE.sql.template`, e devolve um tibble. Os filtros
+#' pelo template `oracle_query_ml_feature.sql.template`, e devolve um tibble. Os filtros
 #' vão como bind variables, então consultas de clientes ou gerações diferentes reusam o
 #' mesmo cursor.
 #'
@@ -155,7 +155,7 @@ DbQuery_ML_FEATURE <- function(dataReferencia, landmarkWindow, summaryWindow,
   ## Consulta
   # Monta a consulta pelo template, com os filtros como bind variables posicionais
   consulta <- TemplateRender(
-    fileTemplate = "oracle_select_ML_FEATURE.sql",
+    fileTemplate = "oracle_query_ml_feature.sql",
     tagsTemplate = list(
       tag_distinct = distinto,
       tag_columns = listaColunas,

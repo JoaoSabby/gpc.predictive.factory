@@ -198,14 +198,14 @@ Três mecanismos garantem rastreabilidade e reprodutibilidade:
 
 | Nó | Script em `gpc.templates` | Fonte no Oracle |
 |:---|:---|:---|
-| `execution_plan` | `query_execution_plan.sql.template` | `DBMS_XPLAN.DISPLAY_CURSOR` |
-| `cursor_statistics` | `query_cursor_statistics.sql.template` | `V$SQL` |
-| `plan_operations` | `query_plan_operations.sql.template` | `V$SQL_PLAN_STATISTICS_ALL` |
-| `optimizer_environment` | `query_optimizer_environment.sql.template` | `V$SQL_OPTIMIZER_ENV` |
-| `table_attributes` | `query_table_attributes.sql.template` | `USER_TABLES`, `USER_OBJECTS` |
-| `table_columns` | `query_table_columns.sql.template` | `USER_TAB_COLUMNS` |
-| `table_segments` | `query_table_segments.sql.template` | `USER_SEGMENTS` |
-| `inmemory_segments` | `query_inmemory_segments.sql.template` | `V$IM_SEGMENTS` |
+| `execution_plan` | `oracle_query_execution_plan.sql.template` | `DBMS_XPLAN.DISPLAY_CURSOR` |
+| `cursor_statistics` | `oracle_query_cursor_statistics.sql.template` | `V$SQL` |
+| `plan_operations` | `oracle_query_plan_operations.sql.template` | `V$SQL_PLAN_STATISTICS_ALL` |
+| `optimizer_environment` | `oracle_query_optimizer_environment.sql.template` | `V$SQL_OPTIMIZER_ENV` |
+| `table_attributes` | `oracle_query_table_attributes.sql.template` | `USER_TABLES`, `USER_OBJECTS` |
+| `table_columns` | `oracle_query_table_columns.sql.template` | `USER_TAB_COLUMNS` |
+| `table_segments` | `oracle_query_table_segments.sql.template` | `USER_SEGMENTS` |
+| `inmemory_segments` | `oracle_query_inmemory_segments.sql.template` | `V$IM_SEGMENTS` |
 
 Os scripts de cursor localizam o `INSERT` da carga pela tag e, quando há mais de um
 cursor, escolhem o mais recente por `LAST_ACTIVE_TIME`. Os quatro nós de cursor

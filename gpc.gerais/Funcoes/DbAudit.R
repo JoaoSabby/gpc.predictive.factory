@@ -22,14 +22,14 @@
 #'
 #' | Nó | Script | Fonte no Oracle |
 #' |---|---|---|
-#' | `execution_plan` | `query_execution_plan.sql` | `DBMS_XPLAN.DISPLAY_CURSOR` |
-#' | `cursor_statistics` | `query_cursor_statistics.sql` | `V$SQL` |
-#' | `plan_operations` | `query_plan_operations.sql` | `V$SQL_PLAN_STATISTICS_ALL` |
-#' | `optimizer_environment` | `query_optimizer_environment.sql` | `V$SQL_OPTIMIZER_ENV` |
-#' | `table_attributes` | `query_table_attributes.sql` | `USER_TABLES`, `USER_OBJECTS` |
-#' | `table_columns` | `query_table_columns.sql` | `USER_TAB_COLUMNS` |
-#' | `table_segments` | `query_table_segments.sql` | `USER_SEGMENTS` |
-#' | `inmemory_segments` | `query_inmemory_segments.sql` | `V$IM_SEGMENTS` |
+#' | `execution_plan` | `oracle_query_execution_plan.sql` | `DBMS_XPLAN.DISPLAY_CURSOR` |
+#' | `cursor_statistics` | `oracle_query_cursor_statistics.sql` | `V$SQL` |
+#' | `plan_operations` | `oracle_query_plan_operations.sql` | `V$SQL_PLAN_STATISTICS_ALL` |
+#' | `optimizer_environment` | `oracle_query_optimizer_environment.sql` | `V$SQL_OPTIMIZER_ENV` |
+#' | `table_attributes` | `oracle_query_table_attributes.sql` | `USER_TABLES`, `USER_OBJECTS` |
+#' | `table_columns` | `oracle_query_table_columns.sql` | `USER_TAB_COLUMNS` |
+#' | `table_segments` | `oracle_query_table_segments.sql` | `USER_SEGMENTS` |
+#' | `inmemory_segments` | `oracle_query_inmemory_segments.sql` | `V$IM_SEGMENTS` |
 #'
 #' Para cada nó, as etapas são:
 #'
@@ -138,14 +138,14 @@ DbAudit <- function(tagId, nomeTabela, query = NULL){
 
   # Nos auditados; o nome de cada elemento e o nome do no no JSON
   sqlScripts <- c(
-    execution_plan = "query_execution_plan.sql",
-    cursor_statistics = "query_cursor_statistics.sql",
-    plan_operations = "query_plan_operations.sql",
-    optimizer_environment = "query_optimizer_environment.sql",
-    table_attributes = "query_table_attributes.sql",
-    table_columns = "query_table_columns.sql",
-    table_segments = "query_table_segments.sql",
-    inmemory_segments = "query_inmemory_segments.sql"
+    execution_plan = "oracle_query_execution_plan.sql",
+    cursor_statistics = "oracle_query_cursor_statistics.sql",
+    plan_operations = "oracle_query_plan_operations.sql",
+    optimizer_environment = "oracle_query_optimizer_environment.sql",
+    table_attributes = "oracle_query_table_attributes.sql",
+    table_columns = "oracle_query_table_columns.sql",
+    table_segments = "oracle_query_table_segments.sql",
+    inmemory_segments = "oracle_query_inmemory_segments.sql"
   )
 
   # Nos que podem ficar nulos sem interromper a auditoria

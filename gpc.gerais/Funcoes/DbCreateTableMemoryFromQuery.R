@@ -294,10 +294,10 @@ DbCreateTableMemoryFromQuery <- function(
   # PL/SQL logo apos a carga, antes que o cursor saia da V$SQL
   scriptsCursor <- purrr::map(
     .x = c(
-      cursor_statistics = "query_cursor_statistics.sql",
-      plan_operations = "query_plan_operations.sql",
-      optimizer_environment = "query_optimizer_environment.sql",
-      execution_plan = "query_execution_plan.sql"
+      cursor_statistics = "oracle_query_cursor_statistics.sql",
+      plan_operations = "oracle_query_plan_operations.sql",
+      optimizer_environment = "oracle_query_optimizer_environment.sql",
+      execution_plan = "oracle_query_execution_plan.sql"
     ),
     .f = \(nodeScript) TemplateRender(
       fileTemplate = nodeScript,

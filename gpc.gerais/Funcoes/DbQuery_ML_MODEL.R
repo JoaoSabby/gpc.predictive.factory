@@ -10,7 +10,7 @@
 #'
 #' Consulta no Oracle Database o registro do modelo (`ML_MODEL_REGISTRY`), o target
 #' (`ML_MODEL_TARGET`) e a predição (`ML_MODEL_PREDICTION`) de um cliente e os artefatos
-#' do modelo (`ML_MODEL_ARTIFACT`), pelo template `oracle_select_ML_MODEL.sql.template`,
+#' do modelo (`ML_MODEL_ARTIFACT`), pelo template `oracle_query_ml_model.sql.template`,
 #' e devolve um tibble. Os filtros vão como bind variables.
 #'
 #' @details
@@ -210,7 +210,7 @@ DbQuery_ML_MODEL <- function(targetModel, predictionHorizon, dataReferencia,
   ## Consulta
   # Monta a consulta pelo template, com os filtros como bind variables posicionais
   consulta <- TemplateRender(
-    fileTemplate = "oracle_select_ML_MODEL.sql",
+    fileTemplate = "oracle_query_ml_model.sql",
     tagsTemplate = list(
       tag_distinct = distinto,
       tag_columns = listaColunas,
